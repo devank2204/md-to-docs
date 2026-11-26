@@ -92,7 +92,7 @@
   height: 100%;
 }
 .compare-main {
-  padding: 28px;
+  padding: 20px 24px 16px;
   min-width: 0;
   flex: 1;
 }
@@ -101,7 +101,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 .compare-heading > div:first-child {
   text-align: left;
@@ -129,9 +129,7 @@
   gap: 10px;
   padding: 12px 16px;
   border-bottom: 1px solid var(--sidebar-line);
-  position: sticky;
-  top: 57px;
-  z-index: 20;
+  position: relative;
   background: rgb(var(--app-surface));
   border-radius: 8px 8px 0 0;
 }
@@ -708,10 +706,10 @@
   color: rgb(var(--app-on-surface));
 }
 .compare-editor-stage[data-kind="json"] {
-  min-height: clamp(320px, calc(100svh - 440px), 720px);
+  min-height: clamp(280px, calc(100svh - 485px), 720px);
 }
 .json-editors .cm-editor {
-  height: clamp(320px, calc(100svh - 440px), 720px);
+  height: clamp(280px, calc(100svh - 485px), 720px);
 }
 .compare-app :focus-visible {
   outline: 2px solid currentColor;
@@ -774,7 +772,6 @@
   .compare-toolbar {
     padding: 10px;
     gap: 8px;
-    top: 53px;
   }
   .compare-example.ux-button {
     margin-left: auto;
