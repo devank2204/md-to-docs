@@ -1,4 +1,4 @@
-import { PanelLeft, ArrowRightLeft, Braces } from "lucide-react";
+import { PanelLeft, ArrowRightLeft, Braces, ArrowLeft } from "lucide-react";
 import { BrandWordmark } from "../components/BrandWordmark";
 import { AppAppearance } from "../components/AppAppearance";
 import { IconButton, Menu } from "../components/Controls";
@@ -12,6 +12,7 @@ export function CompareHeader({
   navigate: (path: string) => void;
 }) {
   const toggle = useStore((state) => state.toggleSidebar);
+  const isSidebarOpen = useStore((state) => state.isSidebarOpen);
   const link = (route: string, label: string, Icon: typeof Braces) => (
     <a
       href={`${route}/`}
@@ -38,6 +39,8 @@ export function CompareHeader({
       <div className="compare-brand">
         <a
           href="/"
+          className="compare-brand-link"
+          title="mdtodocs.com home"
           onClick={(event) => {
             if (
               event.button ||
@@ -53,8 +56,31 @@ export function CompareHeader({
         >
           <BrandWordmark />
         </a>
+        <a
+          href="/"
+          className="compare-back-nav"
+          title="Back to Markdown Document Studio"
+          onClick={(event) => {
+            if (
+              event.button ||
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            )
+              return;
+            event.preventDefault();
+            navigate("/");
+          }}
+        >
+          <ArrowLeft size={13} aria-hidden="true" />
+          <span>Markdown Studio</span>
+        </a>
         <span className="compare-sidebar-toggle">
-          <IconButton label="Toggle sidebar" onClick={toggle}>
+          <IconButton
+            label={isSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
+            onClick={toggle}
+          >
             <PanelLeft size={16} aria-hidden="true" />
           </IconButton>
         </span>

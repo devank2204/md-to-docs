@@ -1,5 +1,3 @@
-import { Button } from "../components/Controls";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   compareJSON,
@@ -111,81 +109,7 @@ export default function JsonResult({
       nav.current = null;
     };
   });
-  const label =
-    !a.trim() || !b.trim()
-      ? "Add JSON on both sides to begin"
-      : !current
-        ? "Comparing JSON…"
-        : result.error
-          ? "Comparison unavailable"
-          : !changes.length
-            ? "JSON values match"
-            : `${changes.length} ${changes.length === 1 ? "change" : "changes"}`;
-  return (
-    <div className="json-inline-controls">
-      <span className="json-inline-status" role="status">
-        {label}
-      </span>
-      {changes.length > 0 && (
-        <span className="json-counts">
-          {["Added", "Removed", "Modified"].map((type) => {
-            const count = changes.filter(
-              (change) => change.type === type,
-            ).length;
-            return count ? (
-              <span key={type}>
-                {count} {type.toLowerCase()}
-              </span>
-            ) : null;
-          })}
-        </span>
-      )}
-      <nav aria-label="JSON change navigation">
-        <span className="json-change-position">
-          {selected >= 0 && changes[selected]
-            ? `${selected + 1} of ${changes.length}`
-            : ""}
-        </span>
-        <Button
-          aria-label="Previous change"
-          title="Previous change (Shift+F7)"
-          disabled={!changes.length}
-          onClick={() => move(false)}
-        >
-          <ChevronLeft size={14} /> Previous
-        </Button>
-        <Button
-          aria-label="Next change"
-          title="Next change (F7)"
-          disabled={!changes.length}
-          onClick={() => move(true)}
-        >
-          Next <ChevronRight size={14} />
-        </Button>
-      </nav>
-      <label className="json-jump-label">
-        <span className="sr-only">Jump to JSON change</span>
-        <select
-          aria-label="Jump to JSON change"
-          disabled={!changes.length}
-          value={changes[selected] ? selected : -1}
-          onChange={(event) => onSelect(Number(event.target.value))}
-        >
-          <option value={-1} disabled>
-            Jump to changed field…
-          </option>
-          {changes.map((change, index) => (
-            <option key={index} value={index}>
-              {change.type === "Added"
-                ? "+"
-                : change.type === "Removed"
-                  ? "−"
-                  : "~"}{" "}
-              {change.path}
-            </option>
-          ))}
-        </select>
-      </label>
-    </div>
-  );
+
+  return null;
 }
+
