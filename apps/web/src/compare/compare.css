@@ -1114,3 +1114,43 @@
   color: color-mix(in srgb, #16a34a 80%, var(--sidebar-text));
 }
 
+.compare-swap.ux-button {
+  border: 1px solid var(--sidebar-line);
+  font-weight: 500;
+}
+.compare-swap.ux-button:hover:not(:disabled) {
+  background: var(--sidebar-selected);
+}
+
+/* CodeMirror Merge View Diff Refinement */
+.cm-mergeView .cm-changedLine {
+  background: color-mix(in srgb, var(--ux-added) 22%, transparent) !important;
+}
+.cm-mergeView .cm-changedText {
+  background: color-mix(in srgb, var(--ux-added) 65%, transparent) !important;
+  border-radius: 2px;
+}
+.cm-mergeViewEditor:first-child .cm-changedLine {
+  background: color-mix(in srgb, var(--ux-removed) 22%, transparent) !important;
+}
+.cm-mergeViewEditor:first-child .cm-changedText {
+  background: color-mix(in srgb, var(--ux-removed) 65%, transparent) !important;
+  border-radius: 2px;
+}
+.cm-mergeView .cm-collapsedLines {
+  padding: 4px 12px;
+  margin: 4px 0;
+  border-top: 1px dashed var(--sidebar-line);
+  border-bottom: 1px dashed var(--sidebar-line);
+  background: color-mix(in srgb, var(--sidebar-selected) 30%, rgb(var(--app-surface)));
+  color: var(--sidebar-muted);
+  font-size: 11px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.cm-mergeView .cm-collapsedLines:hover {
+  color: var(--sidebar-text);
+  background: color-mix(in srgb, var(--sidebar-selected) 60%, rgb(var(--app-surface)));
+}
+
+

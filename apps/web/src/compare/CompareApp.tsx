@@ -22,6 +22,7 @@ import {
   Sparkles,
   Table,
   SlidersHorizontal,
+  Download,
 } from "lucide-react";
 import {
   formatJSON,
@@ -259,6 +260,10 @@ export default function CompareApp({
   const clearSide = (side: 0 | 1) => {
     update(side, "");
   };
+  const swapInputs = () => {
+    replace([inputs[1], inputs[0]]);
+    setNotice("Swapped Original and Updated inputs.");
+  };
   const copyUnifiedDiff = async () => {
     try {
       const { createTwoFilesPatch } = await import("diff");
@@ -276,6 +281,60 @@ export default function CompareApp({
       setNotice("Copied unified diff patch to clipboard.");
     } catch {
       setNotice("Could not generate diff patch.");
+    }
+  };
+  const downloadPatch = async () => {
+    try {
+      const { createTwoFilesPatch } = await import("diff");
+      const patch = createTwoFilesPatch(
+        "Original",
+        "Updated",
+        inputs[0],
+        inputs[1],
+        undefined,
+        undefined,
+        { context },
+      );
+      const blob = new Blob([patch], { type: "text/x-diff;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `diff-${new Date().toISOString().slice(0, 10)}.patch`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setNotice("Downloaded .patch file.");
+    } catch {
+      setNotice("Could not generate patch file.");
+    }
+  };
+  const downloadJSONDiff = () => {
+    try {
+      const data = {
+        generatedAt: new Date().toISOString(),
+        summary: {
+          totalChanges: jsonChanges.length,
+          added: jsonChanges.filter((c) => c.type === "Added").length,
+          removed: jsonChanges.filter((c) => c.type === "Removed").length,
+          modified: jsonChanges.filter((c) => c.type === "Modified").length,
+        },
+        changes: jsonChanges,
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], {
+        type: "application/json;charset=utf-8",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `json-diff-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setNotice("Downloaded JSON diff report.");
+    } catch {
+      setNotice("Could not download JSON diff.");
     }
   };
   const getTextStats = (text: string) => {
@@ -612,8 +671,25 @@ export default function CompareApp({
                     <SlidersHorizontal size={14} aria-hidden="true" />
                     Inspect Diffs {jsonChanges.length > 0 ? `(${jsonChanges.length})` : ""}
                   </Button>
+                  <Button
+                    onClick={downloadJSONDiff}
+                    disabled={!jsonChanges.length}
+                    title="Download structured JSON diff report (.json)"
+                  >
+                    <Download size={14} aria-hidden="true" />
+                    Export .json
+                  </Button>
                 </>
               )}
+              <Button
+                className="compare-swap"
+                title="Swap Original and Updated inputs (reverses diff direction)"
+                onClick={swapInputs}
+                disabled={!inputs[0] && !inputs[1]}
+              >
+                <ArrowLeftRight size={14} aria-hidden="true" />
+                Swap
+              </Button>
               <Button
                 className="compare-example"
                 onClick={() =>
@@ -707,6 +783,13 @@ export default function CompareApp({
                   >
                     <Copy size={14} aria-hidden="true" />
                     Copy diff
+                  </Button>
+                  <Button
+                    onClick={downloadPatch}
+                    title="Download unified .patch file (for git apply)"
+                  >
+                    <Download size={14} aria-hidden="true" />
+                    Download .patch
                   </Button>
                   <Button
                     state={focusDiff ? "selected" : "idle"}
