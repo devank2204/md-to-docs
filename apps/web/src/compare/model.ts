@@ -463,3 +463,37 @@ export function generateMarkdownDiffTable(changes: Change[]): string {
   return rows.join("\n");
 }
 
+export function applyChangeToJSON(sourceText: string, change: Change): string {
+  const root = JSON.parse(sourceText);
+  const segments = change.segments;
+  if (!segments.length) {
+    if (change.type === "Modified" || change.type === "Added") {
+      return JSON.stringify(change.next, null, 2);
+    }
+    return sourceText;
+  }
+
+  let curr: any = root;
+  for (let i = 0; i < segments.length - 1; i++) {
+    const seg = segments[i];
+    if (curr[seg] === undefined || curr[seg] === null) {
+      curr[seg] = typeof segments[i + 1] === "number" ? [] : {};
+    }
+    curr = curr[seg];
+  }
+
+  const lastKey = segments[segments.length - 1];
+  if (change.type === "Removed") {
+    if (Array.isArray(curr) && typeof lastKey === "number") {
+      curr.splice(lastKey, 1);
+    } else if (typeof curr === "object" && curr !== null) {
+      delete curr[lastKey];
+    }
+  } else {
+    curr[lastKey] = change.next;
+  }
+
+  return JSON.stringify(root, null, 2);
+}
+
+

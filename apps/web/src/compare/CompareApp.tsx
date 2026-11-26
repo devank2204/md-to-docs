@@ -21,6 +21,7 @@ import {
   Maximize2,
   Sparkles,
   Table,
+  SlidersHorizontal,
 } from "lucide-react";
 import {
   formatJSON,
@@ -29,7 +30,10 @@ import {
   unescapeJSONString,
   extractJSONFromText,
   generateMarkdownDiffTable,
+  applyChangeToJSON,
+  type Change,
 } from "./model";
+import { DiffInspectorDrawer } from "./DiffInspectorDrawer";
 import { HomeIntroduction } from "../components/HomeIntroduction";
 
 import { CapacityDecision } from "../components/CapacityDecision";
@@ -181,6 +185,8 @@ export default function CompareApp({
   const [notice, setNotice] = useState("");
   const [ignoreDynamicKeys, setIgnoreDynamicKeys] = useState(false);
   const [zenMode, setZenMode] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [focusDiff, setFocusDiff] = useState(false);
   const nav = useRef<((next: boolean) => void) | null>(null);
   const importVersion = useRef([0, 0]);
   const fileInputs = useRef<(HTMLInputElement | null)[]>([]);
@@ -363,6 +369,27 @@ export default function CompareApp({
   const canReview = currentJSON && jsonStatus.ready;
   const jsonChanges = canReview ? (jsonStatus.changes ?? []) : [];
   const selectedJSONChange = jsonChanges[selectedJSON];
+  const handleApplyChange = (change: Change) => {
+    try {
+      const next = applyChangeToJSON(inputs[0], change);
+      update(0, next);
+      setNotice(`Applied change at ${change.path} to Original.`);
+    } catch {
+      setNotice(`Could not apply change at ${change.path}.`);
+    }
+  };
+  const handleApplyAll = () => {
+    try {
+      let res = inputs[0];
+      for (const c of jsonChanges) {
+        res = applyChangeToJSON(res, c);
+      }
+      update(0, res);
+      setNotice(`Applied all ${jsonChanges.length} changes to Original.`);
+    } catch {
+      setNotice("Could not apply all changes to Original.");
+    }
+  };
   const comparisonBlocked =
     currentJSON && jsonStatus.error && !jsonStatus.errors?.some(Boolean);
   const inputFeedback = (index: number) => {
@@ -574,6 +601,17 @@ export default function CompareApp({
                     <Table size={14} aria-hidden="true" />
                     Copy Markdown Table
                   </Button>
+                  <Button
+                    className="json-inspect-diffs"
+                    state={inspectorOpen ? "selected" : "idle"}
+                    aria-pressed={inspectorOpen}
+                    disabled={!canReview || !jsonChanges.length}
+                    title="Open Diff Inspector drawer to search, filter, and selectively patch differences"
+                    onClick={() => setInspectorOpen((v) => !v)}
+                  >
+                    <SlidersHorizontal size={14} aria-hidden="true" />
+                    Inspect Diffs {jsonChanges.length > 0 ? `(${jsonChanges.length})` : ""}
+                  </Button>
                 </>
               )}
               <Button
@@ -669,6 +707,14 @@ export default function CompareApp({
                   >
                     <Copy size={14} aria-hidden="true" />
                     Copy diff
+                  </Button>
+                  <Button
+                    state={focusDiff ? "selected" : "idle"}
+                    aria-pressed={focusDiff}
+                    title="Focus mode: collapse unchanged lines to highlight differences"
+                    onClick={() => setFocusDiff((v) => !v)}
+                  >
+                    Focus Diff
                   </Button>
                   <Menu name="Options" label="Options">
                     <label>
@@ -959,22 +1005,33 @@ export default function CompareApp({
               data-kind={json ? "json" : "text"}
             >
               {json ? (
-                <Suspense fallback={<p>Loading JSON comparison…</p>}>
-                  <JsonEditors
-                    a={inputs[0]}
-                    b={inputs[1]}
-                    onChange={update}
-                    mobile={mobile}
-                    active={effectiveMode === "updated" ? 1 : 0}
+                <>
+                  <Suspense fallback={<p>Loading JSON comparison…</p>}>
+                    <JsonEditors
+                      a={inputs[0]}
+                      b={inputs[1]}
+                      onChange={update}
+                      mobile={mobile}
+                      active={effectiveMode === "updated" ? 1 : 0}
+                      changes={jsonChanges}
+                      selected={selectedJSON}
+                      onSelect={setSelectedJSON}
+                      syncScroll={syncScroll}
+                      scrollPairs={
+                        canReview ? (jsonStatus.scrollPairs ?? []) : []
+                      }
+                    />
+                  </Suspense>
+                  <DiffInspectorDrawer
+                    open={inspectorOpen}
+                    onClose={() => setInspectorOpen(false)}
                     changes={jsonChanges}
                     selected={selectedJSON}
-                    onSelect={setSelectedJSON}
-                    syncScroll={syncScroll}
-                    scrollPairs={
-                      canReview ? (jsonStatus.scrollPairs ?? []) : []
-                    }
+                    onSelect={(idx) => setSelectedJSON(idx)}
+                    onApplyChange={handleApplyChange}
+                    onApplyAll={handleApplyAll}
                   />
-                </Suspense>
+                </>
               ) : (
                 <>
                   {normalized && (
@@ -995,6 +1052,7 @@ export default function CompareApp({
                         whitespace={whitespace}
                         context={context}
                         nav={nav}
+                        focusDiff={focusDiff}
                         onStatus={(n, p, active) => {
                           setTextReady(true);
                           setCount(n);

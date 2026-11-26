@@ -776,3 +776,341 @@
 .compare-input-valid > svg {
   flex-shrink: 0;
 }
+
+/* Diff Inspector Drawer & Sprint B styling */
+.json-inspect-diffs.ux-button[aria-pressed="true"] {
+  background: var(--sidebar-selected);
+  border-color: var(--sidebar-text);
+  color: var(--sidebar-text);
+}
+
+.diff-inspector-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 400px;
+  max-width: 100%;
+  background: rgb(var(--app-surface));
+  border-left: 1px solid var(--sidebar-line);
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  z-index: 25;
+  animation: diffDrawerSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes diffDrawerSlideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.diff-inspector-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--sidebar-line);
+  background: color-mix(in srgb, var(--sidebar-selected) 40%, rgb(var(--app-surface)));
+}
+
+.diff-inspector-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--sidebar-text);
+}
+
+.diff-inspector-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--sidebar-text) 12%, transparent);
+  color: var(--sidebar-text);
+}
+
+.diff-inspector-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.diff-apply-all-btn.ux-button {
+  padding: 3px 8px;
+  font-size: 11px;
+  gap: 4px;
+  border: 1px solid var(--sidebar-line);
+  background: rgb(var(--app-surface));
+  font-weight: 500;
+}
+.diff-apply-all-btn.ux-button:hover {
+  background: var(--sidebar-selected);
+}
+
+.diff-inspector-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--sidebar-muted);
+}
+.diff-inspector-close:hover {
+  color: var(--sidebar-text);
+  background: var(--sidebar-selected);
+}
+
+.diff-inspector-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--sidebar-line);
+}
+
+.diff-inspector-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.diff-search-icon {
+  position: absolute;
+  left: 9px;
+  color: var(--sidebar-muted);
+  pointer-events: none;
+}
+
+.diff-inspector-search input {
+  width: 100%;
+  padding: 6px 28px 6px 28px;
+  font-family: inherit;
+  font-size: 12px;
+  background: rgb(var(--app-surface-container-lowest));
+  border: 1px solid var(--sidebar-line);
+  border-radius: 6px;
+  color: var(--sidebar-text);
+  outline: none;
+}
+.diff-inspector-search input:focus {
+  border-color: var(--sidebar-text);
+}
+
+.diff-search-clear {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: 0;
+  color: var(--sidebar-muted);
+  cursor: pointer;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+}
+.diff-search-clear:hover {
+  color: var(--sidebar-text);
+}
+
+.diff-inspector-filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.diff-filter-pill {
+  padding: 3px 8px;
+  font-size: 11px;
+  font-family: inherit;
+  border-radius: 9999px;
+  border: 1px solid var(--sidebar-line);
+  background: transparent;
+  color: var(--sidebar-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.diff-filter-pill:hover {
+  color: var(--sidebar-text);
+  border-color: color-mix(in srgb, var(--sidebar-line) 60%, var(--sidebar-text));
+}
+.diff-filter-pill.active {
+  background: var(--sidebar-text);
+  color: rgb(var(--app-surface));
+  border-color: var(--sidebar-text);
+  font-weight: 600;
+}
+.diff-filter-pill.pill-modified.active {
+  background: #d97706;
+  border-color: #d97706;
+  color: #fff;
+}
+.diff-filter-pill.pill-added.active {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #fff;
+}
+.diff-filter-pill.pill-removed.active {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+}
+
+.diff-inspector-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.diff-inspector-empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--sidebar-muted);
+}
+
+.diff-change-card {
+  padding: 8px 10px;
+  border: 1px solid var(--sidebar-line);
+  border-radius: 6px;
+  background: rgb(var(--app-surface-container-lowest));
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.diff-change-card:hover {
+  border-color: color-mix(in srgb, var(--sidebar-line) 50%, var(--sidebar-text));
+}
+.diff-change-card.selected {
+  outline: 2px solid var(--sidebar-text);
+  outline-offset: -1px;
+}
+
+.diff-card-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.diff-kind-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.badge-modified {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+}
+.badge-added {
+  background: rgba(34, 197, 94, 0.16);
+  color: #15803d;
+}
+.badge-removed {
+  background: rgba(239, 68, 68, 0.16);
+  color: #b91c1c;
+}
+
+.diff-card-path {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--sidebar-text);
+  font-weight: 600;
+}
+
+.diff-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.diff-card-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 6px;
+  font-size: 11px;
+  font-family: inherit;
+  border: 1px solid var(--sidebar-line);
+  border-radius: 4px;
+  background: rgb(var(--app-surface));
+  color: var(--sidebar-muted);
+  cursor: pointer;
+}
+.diff-card-btn:hover {
+  color: var(--sidebar-text);
+  border-color: var(--sidebar-text);
+}
+.diff-apply-btn {
+  color: var(--sidebar-text);
+  background: color-mix(in srgb, var(--sidebar-selected) 80%, rgb(var(--app-surface)));
+}
+.diff-copied-check {
+  color: #16a34a;
+}
+
+.diff-card-values {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-left: 23px;
+}
+
+.diff-val {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+.diff-val code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 260px;
+}
+.diff-val-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  width: 26px;
+  flex-shrink: 0;
+}
+.diff-val-old .diff-val-label {
+  color: #dc2626;
+}
+.diff-val-old code {
+  color: color-mix(in srgb, #dc2626 80%, var(--sidebar-text));
+}
+.diff-val-new .diff-val-label {
+  color: #16a34a;
+}
+.diff-val-new code {
+  color: color-mix(in srgb, #16a34a 80%, var(--sidebar-text));
+}
+

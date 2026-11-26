@@ -12,6 +12,7 @@ import {
   extractJSONFromText,
   filterDynamicKeys,
   generateMarkdownDiffTable,
+  applyChangeToJSON,
 } from "./model";
 import { Chunk } from "@codemirror/merge";
 import { Text, EditorState } from "@codemirror/state";
@@ -93,6 +94,25 @@ test("generateMarkdownDiffTable formats markdown table", () => {
   ]);
   assert.ok(table.includes("| `$.status` | **Modified** | `\"draft\"` | `\"published\"` |"));
 });
+test("applyChangeToJSON applies modified and added fields", () => {
+  const orig = '{\n  "user": {\n    "role": "viewer"\n  }\n}';
+  const updated = applyChangeToJSON(orig, {
+    path: "$.user.role",
+    segments: ["user", "role"],
+    type: "Modified",
+    next: "admin",
+  });
+  assert.deepEqual(JSON.parse(updated), { user: { role: "admin" } });
+
+  const withAdded = applyChangeToJSON(updated, {
+    path: "$.user.active",
+    segments: ["user", "active"],
+    type: "Added",
+    next: true,
+  });
+  assert.deepEqual(JSON.parse(withAdded), { user: { role: "admin", active: true } });
+});
+
 
 
 for (const [name, a, b, count] of [
