@@ -101,7 +101,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
 }
 .compare-heading > div:first-child {
   text-align: left;
@@ -110,19 +110,8 @@
   flex: 1;
   min-width: 0;
 }
-.compare-heading h1 {
-  font-size: 20px !important;
-  line-height: 1.3 !important;
-  margin-bottom: 3px !important;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
 .compare-heading p {
-  display: block !important;
-  font-size: 13px !important;
-  color: var(--sidebar-muted) !important;
-  margin: 0 !important;
-  line-height: 1.4 !important;
+  display: none !important;
 }
 .compare-menu {
   display: grid;
