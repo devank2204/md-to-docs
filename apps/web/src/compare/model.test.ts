@@ -1,6 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compareJSON, changesFromDelta, jsonError } from "./model";
+import {
+  compareJSON,
+  changesFromDelta,
+  jsonError,
+  sortJSON,
+  formatJSON,
+  minifyJSON,
+  repairJSON,
+} from "./model";
 import { Chunk } from "@codemirror/merge";
 import { Text, EditorState } from "@codemirror/state";
 for (const [name, a, b, count] of [
@@ -24,6 +32,27 @@ for (const [name, a, b, count] of [
     assert.equal(changesFromDelta(compareJSON(a, b).delta).length, count),
   );
 test("invalid JSON", () => assert.ok(jsonError("{")));
+test("sortJSON recursively orders keys", () => {
+  const input = { z: 1, a: { d: 4, b: 2 }, m: [3, 2, 1] };
+  const sorted = sortJSON(input) as Record<string, unknown>;
+  assert.deepEqual(Object.keys(sorted), ["a", "m", "z"]);
+  assert.deepEqual(Object.keys(sorted.a as object), ["b", "d"]);
+});
+test("formatJSON sorts keys when enabled", () => {
+  const result = formatJSON('{"b": 2, "a": 1}', true);
+  assert.equal(result, '{\n  "a": 1,\n  "b": 2\n}');
+});
+test("minifyJSON produces compact JSON", () => {
+  const result = minifyJSON('{\n  "a": 1,\n  "b": 2\n}');
+  assert.equal(result, '{"a":1,"b":2}');
+});
+test("repairJSON fixes trailing commas and single quotes", () => {
+  const bad = "{ 'a': 1, 'b': [2, 3, ], }";
+  const { fixed, repaired } = repairJSON(bad);
+  assert.equal(fixed, true);
+  assert.deepEqual(JSON.parse(repaired), { a: 1, b: [2, 3] });
+});
+
 for (const [name, a, b, count] of [
   ["empty", "", "", 0],
   ["identical", "same", "same", 0],

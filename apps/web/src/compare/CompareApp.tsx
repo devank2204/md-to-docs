@@ -13,13 +13,19 @@ import {
   CheckCircle2,
   Circle,
   AlertCircle,
+  ArrowUpDown,
+  Minimize2,
+  Trash2,
+  Wrench,
 } from "lucide-react";
+import { formatJSON, minifyJSON, repairJSON } from "./model";
 import { HomeIntroduction } from "../components/HomeIntroduction";
 import { CapacityDecision } from "../components/CapacityDecision";
 import { SupportDialog } from "../components/SupportDialog";
 import { useAppAppearance } from "../hooks/useAppAppearance";
 import { useStore } from "../store";
 import { Button, Menu } from "../components/Controls";
+
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { WorkspaceSidebar } from "../components/WorkspaceSidebar";
 import { compareRoute } from "../routes/compareRoutes";
@@ -193,6 +199,73 @@ export default function CompareApp({
       setNotice("Clipboard unavailable. Select and copy the input instead.");
     }
   };
+  const sortBoth = () => {
+    try {
+      if (!inputs[0].trim() && !inputs[1].trim()) return;
+      const next0 = inputs[0].trim() ? formatJSON(inputs[0], true, 2) : inputs[0];
+      const next1 = inputs[1].trim() ? formatJSON(inputs[1], true, 2) : inputs[1];
+      replace([next0, next1]);
+      setNotice("Sorted keys alphabetically and formatted both inputs.");
+    } catch {
+      setNotice("Could not sort keys. Make sure inputs contain valid JSON.");
+    }
+  };
+  const autoRepair = (side: 0 | 1) => {
+    const res = repairJSON(inputs[side]);
+    if (res.fixed) {
+      update(side, res.repaired);
+      setNotice(`Repaired syntax in ${side === 0 ? "Original" : "Updated"}.`);
+    } else {
+      setNotice(`Could not automatically repair syntax: ${res.error || "unknown error"}`);
+    }
+  };
+  const formatSide = (side: 0 | 1, sortKeys: boolean) => {
+    try {
+      update(side, formatJSON(inputs[side], sortKeys, 2));
+      if (sortKeys) {
+        setNotice(`Sorted keys alphabetically for ${side === 0 ? "Original" : "Updated"}.`);
+      }
+    } catch {
+      setNotice(`${side === 0 ? "Original" : "Updated"} contains invalid JSON.`);
+    }
+  };
+  const minifySide = (side: 0 | 1) => {
+    try {
+      update(side, minifyJSON(inputs[side]));
+    } catch {
+      setNotice(`${side === 0 ? "Original" : "Updated"} contains invalid JSON.`);
+    }
+  };
+  const clearSide = (side: 0 | 1) => {
+    update(side, "");
+  };
+  const copyUnifiedDiff = async () => {
+    try {
+      const { createTwoFilesPatch } = await import("diff");
+      await copy(
+        createTwoFilesPatch(
+          "Original",
+          "Updated",
+          inputs[0],
+          inputs[1],
+          undefined,
+          undefined,
+          { context },
+        ),
+      );
+      setNotice("Copied unified diff patch to clipboard.");
+    } catch {
+      setNotice("Could not generate diff patch.");
+    }
+  };
+  const getTextStats = (text: string) => {
+    if (!text) return "0 lines · 0 words · 0 chars";
+    const lines = text.split("\n").length;
+    const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+    const chars = text.length;
+    return `${lines} lines · ${words} words · ${chars.toLocaleString()} chars`;
+  };
+
   const validJSON =
     !json &&
     inputs.every((value) => {
@@ -415,6 +488,14 @@ export default function CompareApp({
                       Sync scroll
                     </Button>
                   )}
+                  <Button
+                    className="compare-sort-both"
+                    onClick={sortBoth}
+                    title="Recursively sort all object keys alphabetically on both sides and format with 2 spaces"
+                  >
+                    <ArrowUpDown size={14} aria-hidden="true" />
+                    Sort Keys & Format Both
+                  </Button>
                 </>
               )}
               <Button
@@ -490,6 +571,13 @@ export default function CompareApp({
                     onClick={() => jump(true)}
                   >
                     Next
+                  </Button>
+                  <Button
+                    onClick={copyUnifiedDiff}
+                    title="Copy standard unified diff patch to clipboard"
+                  >
+                    <Copy size={14} aria-hidden="true" />
+                    Copy diff
                   </Button>
                   <Menu name="Options" label="Options">
                     <label>
@@ -599,13 +687,35 @@ export default function CompareApp({
             )}
             {json && currentJSON && jsonStatus.error && (
               <div className="json-error" role="alert">
-                <strong>
-                  {jsonStatus.errors?.some(Boolean)
-                    ? "Fix JSON syntax"
-                    : "Comparison unavailable"}
-                </strong>
-                <p>{jsonStatus.error}</p>
-                <p>Both inputs are preserved.</p>
+                <div className="json-error-header">
+                  <AlertCircle size={15} aria-hidden="true" className="json-error-icon" />
+                  <strong>
+                    {jsonStatus.errors?.some(Boolean)
+                      ? "Fix JSON syntax"
+                      : "Comparison unavailable"}
+                  </strong>
+                </div>
+                {jsonStatus.errors?.map((err, i) => {
+                  if (!err) return null;
+                  const canFix = repairJSON(inputs[i]).fixed;
+                  return (
+                    <div key={i} className="json-error-item font-code-sm text-code-sm">
+                      <span className="json-error-side-label">{i === 0 ? "Original" : "Updated"}:</span>
+                      <span className="json-error-desc">{err}</span>
+                      {canFix && (
+                        <Button
+                          className="json-repair-btn"
+                          onClick={() => autoRepair(i as 0 | 1)}
+                          title="Automatically remove trailing commas, fix quotes, or unquoted keys"
+                        >
+                          <Wrench size={12} aria-hidden="true" />
+                          Auto-repair syntax
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
+                {!jsonStatus.errors?.some(Boolean) && <p>{jsonStatus.error}</p>}
               </div>
             )}
             <div className="compare-input-labels font-code-sm text-code-sm">
@@ -635,12 +745,22 @@ export default function CompareApp({
                       </span>{" "}
                       {label}
                     </strong>
-                    {json && <JSONInputStatus {...inputFeedback(index)} />}
-                    <span className="compare-character-count" hidden={json}>
-                      {inputs[index]
-                        ? `${inputs[index].length.toLocaleString()} characters`
-                        : "Paste text or drop a file"}
-                    </span>
+                    {json ? (
+                      <div className="compare-input-meta">
+                        <JSONInputStatus {...inputFeedback(index)} />
+                        {inputs[index].trim() && (
+                          <span className="compare-character-count">
+                            {inputs[index].split("\n").length} lines · {inputs[index].length.toLocaleString()} chars
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="compare-character-count">
+                        {inputs[index]
+                          ? getTextStats(inputs[index])
+                          : "Paste text or drop a file"}
+                      </span>
+                    )}
                   </div>
                   <div className="compare-input-actions">
                     <input
@@ -661,33 +781,58 @@ export default function CompareApp({
                     />
                     <Button
                       aria-label={`Open file for ${label}`}
+                      title="Import file (.json, .txt, .md)"
                       onClick={() => fileInputs.current[index]?.click()}
                     >
                       <Upload size={13} aria-hidden="true" /> Import
                     </Button>
+                    <Button
+                      aria-label={`Paste into ${label}`}
+                      title="Paste from clipboard"
+                      onClick={() => void paste(index as 0 | 1)}
+                    >
+                      <Clipboard size={13} aria-hidden="true" /> Paste
+                    </Button>
                     {json && (
-                      <Button
-                        aria-label={`Format ${label}`}
-                        onClick={() => {
-                          try {
-                            update(
-                              index as 0 | 1,
-                              JSON.stringify(
-                                JSON.parse(inputs[index]),
-                                null,
-                                2,
-                              ),
-                            );
-                          } catch {
-                            setNotice(`${label} contains invalid JSON.`);
-                          }
-                        }}
-                      >
-                        <AlignLeft size={13} aria-hidden="true" /> Format
-                      </Button>
+                      <>
+                        <Button
+                          aria-label={`Format ${label}`}
+                          title="Format with 2 spaces"
+                          disabled={!inputs[index].trim()}
+                          onClick={() => formatSide(index as 0 | 1, false)}
+                        >
+                          <AlignLeft size={13} aria-hidden="true" /> Format
+                        </Button>
+                        <Button
+                          aria-label={`Sort keys in ${label}`}
+                          title="Sort keys alphabetically and format"
+                          disabled={!inputs[index].trim()}
+                          onClick={() => formatSide(index as 0 | 1, true)}
+                        >
+                          <ArrowUpDown size={13} aria-hidden="true" /> Sort Keys
+                        </Button>
+                        <Button
+                          aria-label={`Minify ${label}`}
+                          title="Compact into single line"
+                          disabled={!inputs[index].trim()}
+                          onClick={() => minifySide(index as 0 | 1)}
+                        >
+                          <Minimize2 size={13} aria-hidden="true" /> Minify
+                        </Button>
+                      </>
                     )}
                     <Button
+                      aria-label={`Clear ${label}`}
+                      title="Clear this input"
+                      disabled={!inputs[index]}
+                      onClick={() => clearSide(index as 0 | 1)}
+                    >
+                      <Trash2 size={13} aria-hidden="true" /> Clear
+                    </Button>
+                    <Button
                       aria-label={`Copy ${label}`}
+                      title="Copy to clipboard"
+                      disabled={!inputs[index]}
                       onClick={() => void copy(inputs[index])}
                     >
                       <Copy size={13} aria-hidden="true" />

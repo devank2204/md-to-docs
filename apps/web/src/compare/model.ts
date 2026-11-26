@@ -216,3 +216,73 @@ export function jsonError(text: string): string | undefined {
     return `${message} (line ${lines.length}, column ${lines.at(-1)!.length + 1})`;
   }
 }
+
+export function sortJSON(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(sortJSON);
+  }
+  if (value !== null && typeof value === "object") {
+    const keys = Object.keys(value as Record<string, unknown>).sort((a, b) =>
+      a.localeCompare(b),
+    );
+    const sorted: Record<string, unknown> = {};
+    for (const key of keys) {
+      sorted[key] = sortJSON((value as Record<string, unknown>)[key]);
+    }
+    return sorted;
+  }
+  return value;
+}
+
+export function formatJSON(
+  text: string,
+  sortKeys = false,
+  indent = 2,
+): string {
+  const parsed = JSON.parse(text);
+  const data = sortKeys ? sortJSON(parsed) : parsed;
+  return JSON.stringify(data, null, indent);
+}
+
+export function minifyJSON(text: string): string {
+  return JSON.stringify(JSON.parse(text));
+}
+
+export function repairJSON(text: string): {
+  repaired: string;
+  fixed: boolean;
+  error?: string;
+} {
+  try {
+    const parsed = JSON.parse(text);
+    return { repaired: JSON.stringify(parsed, null, 2), fixed: false };
+  } catch (initialError) {
+    let candidate = text;
+    // 1. Remove comments
+    candidate = candidate.replace(/\/\*[\s\S]*?\*\/|([^:]|^)\/\/.*$/gm, "$1");
+    // 2. Replace single-quoted strings
+    candidate = candidate.replace(
+      /'((?:\\.|[^'])*)'/g,
+      (_match, content) => `"${content.replace(/"/g, '\\"')}"`,
+    );
+    // 3. Quote unquoted object keys
+    candidate = candidate.replace(
+      /([{,]\s*)([A-Za-z0-9_$]+)(\s*:)/g,
+      '$1"$2"$3',
+    );
+    // 4. Remove trailing commas before } or ]
+    candidate = candidate.replace(/,(\s*[}\]])/g, "$1");
+
+    try {
+      const parsed = JSON.parse(candidate);
+      return { repaired: JSON.stringify(parsed, null, 2), fixed: true };
+    } catch {
+      return {
+        repaired: text,
+        fixed: false,
+        error: (initialError as Error).message,
+      };
+    }
+  }
+}
+

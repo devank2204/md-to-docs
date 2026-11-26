@@ -188,10 +188,18 @@
 .compare-input-valid[data-valid="false"] {
   color: var(--ux-warning-ink);
 }
+.compare-input-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 .compare-input-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
-  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
 }
 .compare-input-actions input[hidden],
 .compare-character-count[hidden] {
@@ -199,10 +207,60 @@
 }
 .compare-input-actions > .ux-button {
   border: 0;
+  padding: 4px 7px;
+  font-size: 11px;
+  gap: 4px;
 }
 .compare-input-actions svg {
   flex-shrink: 0;
 }
+.compare-sort-both.ux-button {
+  background: color-mix(in srgb, var(--sidebar-selected) 80%, transparent);
+  border: 1px solid var(--sidebar-line);
+  font-weight: 500;
+}
+.json-error {
+  margin: 12px 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--ux-warning-ink) 35%, var(--sidebar-line));
+  background: color-mix(in srgb, var(--ux-warning-ink) 6%, rgb(var(--app-surface)));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.json-error-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ux-warning-ink);
+}
+.json-error-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-left: 20px;
+}
+.json-error-side-label {
+  font-weight: 600;
+  color: var(--sidebar-text);
+}
+.json-error-desc {
+  color: var(--sidebar-muted);
+}
+.json-repair-btn.ux-button {
+  padding: 3px 8px;
+  font-size: 11px;
+  background: color-mix(in srgb, var(--ux-warning-ink) 14%, transparent);
+  color: var(--sidebar-text);
+  border: 1px solid color-mix(in srgb, var(--ux-warning-ink) 40%, transparent);
+  border-radius: 4px;
+}
+.json-repair-btn.ux-button:hover {
+  background: color-mix(in srgb, var(--ux-warning-ink) 25%, transparent);
+}
+
 .compare-editor-stage {
   position: relative;
   min-height: clamp(320px, 42vh, 480px);
