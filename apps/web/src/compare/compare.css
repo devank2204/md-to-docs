@@ -73,10 +73,10 @@
 }
 .compare-heading {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 24px;
+  gap: 16px;
+  margin-bottom: 12px;
 }
 .compare-heading > div:first-child {
   text-align: left;
@@ -85,9 +85,15 @@
   flex: 1;
   min-width: 0;
 }
+.compare-heading h1 {
+  font-size: 22px !important;
+  line-height: 1.2 !important;
+  margin-bottom: 0 !important;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
 .compare-heading p {
-  margin-inline: 0;
-  max-width: none;
+  display: none;
 }
 .compare-title {
   display: flex;
@@ -352,43 +358,12 @@
 .json-editors .cm-editor {
   height: clamp(260px, 34vh, 400px);
 }
-.compare-empty-hints {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  pointer-events: none;
-}
-.compare-empty-cell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 20px;
-}
-.compare-empty-cell[data-empty="false"] {
-  visibility: hidden;
-}
-.compare-empty-cell > div > svg {
-  margin: 0 auto 12px;
-  color: var(--sidebar-muted);
-}
-.compare-empty-cell p + p {
-  margin-top: 6px;
-  color: var(--sidebar-muted);
-}
-.compare-empty-cell > div > div {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 18px;
-  pointer-events: auto;
-}
-.compare-empty-cell .ux-button + button {
-  border: 0;
-}
-.compare-editor-stage:has(.compare-empty-hints) .cm-placeholder {
-  visibility: hidden;
+.cm-placeholder {
+  color: var(--sidebar-muted) !important;
+  font-family: inherit;
+  font-size: 12px;
+  font-style: italic;
+  opacity: 0.65;
 }
 .compare-editor-footer {
   display: flex;
@@ -597,19 +572,32 @@
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
-@media (max-width: 1100px) and (min-width: 1024px) {
-  .compare-header > .compare-brand {
-    flex-basis: 200px;
+@media (min-width: 769px) and (max-width: 1100px) {
+  .compare-main {
+    padding: 16px 12px;
+  }
+  .compare-sidebar-toggle,
+  .compare-tool-switch,
+  .compare-sidebar {
+    display: none;
   }
   .compare-header {
-    gap: 16px;
+    padding: 10px 14px;
+    gap: 12px;
+  }
+  .compare-toolbar {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  .compare-toolbar .ux-button {
+    padding: 4px 8px;
+    font-size: 11px;
   }
   .compare-input-labels > section {
-    flex-direction: column;
-    align-items: flex-start;
+    padding: 10px 12px;
   }
 }
-@media (max-width: 1023px) {
+@media (max-width: 768px) {
   .compare-header {
     padding: 10px 12px;
     gap: 8px;
@@ -689,12 +677,6 @@
     font-size: 16px;
     line-height: 1.65;
     height: 340px;
-  }
-  .compare-empty-hints {
-    grid-template-columns: 1fr;
-  }
-  .compare-empty-cell[data-active="false"] {
-    display: none;
   }
   .compare-editor-footer {
     padding: 12px;

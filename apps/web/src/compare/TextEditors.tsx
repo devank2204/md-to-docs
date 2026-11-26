@@ -102,7 +102,11 @@ export function TextEditors({
     const extensions = (side: 0 | 1) => [
       EditorState.lineSeparator.of("\n"),
       highlightSpecialChars(),
-      placeholder(side ? "Paste updated text…" : "Paste original text…"),
+      placeholder(
+        side
+          ? "// Paste or drop updated text (Ctrl+V)"
+          : "// Paste or drop original text (Ctrl+V)",
+      ),
       appearance.current.of(
         EditorView.theme(
           {},

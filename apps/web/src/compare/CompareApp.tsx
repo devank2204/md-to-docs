@@ -1,4 +1,3 @@
-import { useMobileLayout } from "../hooks/useMobileLayout";
 import { CompareHeader } from "./CompareHeader";
 import type { JSONReviewStatus } from "./JsonResult";
 import {
@@ -43,11 +42,25 @@ import { useAppAppearance } from "../hooks/useAppAppearance";
 import { useStore } from "../store";
 import { Button, Menu } from "../components/Controls";
 
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { WorkspaceSidebar } from "../components/WorkspaceSidebar";
 import { compareRoute } from "../routes/compareRoutes";
 import type { LandingRoutePath } from "../routes/landingData";
 import "./compare.css";
+
+const compareMobileQuery = "(max-width: 768px)";
+function useCompareMobile() {
+  return useSyncExternalStore(
+    (callback) => {
+      const media = window.matchMedia(compareMobileQuery);
+      media.addEventListener("change", callback);
+      return () => media.removeEventListener("change", callback);
+    },
+    () => typeof window !== "undefined" && window.matchMedia(compareMobileQuery).matches,
+    () => false,
+  );
+}
+
 const TextEditors = lazy(() =>
   import("./TextEditors").then((m) => ({ default: m.TextEditors })),
 );
@@ -176,7 +189,7 @@ export default function CompareApp({
     ...memory[json ? "json" : "text"],
   ]);
   const [mode, setMode] = useState("side");
-  const mobile = useMobileLayout();
+  const mobile = useCompareMobile();
   const [whitespace, setWhitespace] = useState(false);
   const [ignoreSpace, setIgnoreSpace] = useState(false);
   const [ignoreCase, setIgnoreCase] = useState(false);
@@ -561,35 +574,13 @@ export default function CompareApp({
           <div className="compare-heading">
             <HomeIntroduction content={spec} />
             <div className="compare-title font-code-sm text-code-sm">
-              <Button onClick={() => replace([inputs[1], inputs[0]])}>
-                <ArrowLeftRight size={14} aria-hidden="true" /> Swap
+              <Button
+                title="Clear both inputs"
+                disabled={!inputs[0] && !inputs[1]}
+                onClick={() => replace(["", ""])}
+              >
+                Clear both
               </Button>
-              <Menu label="More" name="More">
-                <div className="compare-menu">
-                  <Button onClick={() => replace(["", ""])}>Clear both</Button>
-
-                  {!json && (
-                    <Button
-                      onClick={async () => {
-                        const { createTwoFilesPatch } = await import("diff");
-                        await copy(
-                          createTwoFilesPatch(
-                            "Original",
-                            "Updated",
-                            inputs[0],
-                            inputs[1],
-                            undefined,
-                            undefined,
-                            { context },
-                          ),
-                        );
-                      }}
-                    >
-                      Copy unified diff
-                    </Button>
-                  )}
-                </div>
-              </Menu>
             </div>
           </div>
           <div className="compare-tool-surface">
@@ -637,10 +628,10 @@ export default function CompareApp({
                   <Button
                     className="compare-sort-both"
                     onClick={sortBoth}
-                    title="Recursively sort all object keys alphabetically on both sides and format with 2 spaces"
+                    title="Recursively sort all object keys alphabetically (A to Z) on both sides and format with 2 spaces"
                   >
                     <ArrowUpDown size={14} aria-hidden="true" />
-                    Sort Keys & Format Both
+                    Sort Keys (A→Z) & Format Both
                   </Button>
                   <Button
                     className="json-filter-noise"
@@ -983,102 +974,81 @@ export default function CompareApp({
                     )}
                   </div>
                   <div className="compare-input-actions">
-                    <input
-                      hidden
-                      ref={(element) => {
-                        fileInputs.current[index] = element;
-                      }}
-                      aria-label={`Import ${label}`}
-                      type="file"
-                      accept="text/*,.json,.md,.csv"
-                      onChange={(event) => {
-                        void importFile(
-                          event.target.files?.[0],
-                          index as 0 | 1,
-                        );
-                        event.target.value = "";
-                      }}
-                    />
-                    <Button
-                      aria-label={`Open file for ${label}`}
-                      title="Import file (.json, .txt, .md)"
-                      onClick={() => fileInputs.current[index]?.click()}
-                    >
-                      <Upload size={13} aria-hidden="true" /> Import
-                    </Button>
-                    <Button
-                      aria-label={`Paste into ${label}`}
-                      title="Paste from clipboard"
-                      onClick={() => void paste(index as 0 | 1)}
-                    >
-                      <Clipboard size={13} aria-hidden="true" /> Paste
-                    </Button>
-                    {json && (
+                    {inputs[index].trim() && (
                       <>
-                        <Button
-                          aria-label={`Format ${label}`}
-                          title="Format with 2 spaces"
-                          disabled={!inputs[index].trim()}
-                          onClick={() => formatSide(index as 0 | 1, false)}
-                        >
-                          <AlignLeft size={13} aria-hidden="true" /> Format
-                        </Button>
-                        <Button
-                          aria-label={`Sort keys in ${label}`}
-                          title="Sort keys alphabetically and format"
-                          disabled={!inputs[index].trim()}
-                          onClick={() => formatSide(index as 0 | 1, true)}
-                        >
-                          <ArrowUpDown size={13} aria-hidden="true" /> Sort Keys
-                        </Button>
-                        <Button
-                          aria-label={`Minify ${label}`}
-                          title="Compact into single line"
-                          disabled={!inputs[index].trim()}
-                          onClick={() => minifySide(index as 0 | 1)}
-                        >
-                          <Minimize2 size={13} aria-hidden="true" /> Minify
-                        </Button>
-                        {inputs[index].includes('\\"') && (
-                          <Button
-                            className="compare-sanitize-btn"
-                            title="Unescape stringified JSON (removes backslashes and unwraps outer quotes)"
-                            onClick={() => handleUnescape(index as 0 | 1)}
-                          >
-                            <Sparkles size={13} aria-hidden="true" /> Unescape
-                          </Button>
-                        )}
-                        {inputs[index].trim() &&
-                          !inputs[index].trim().startsWith("{") &&
-                          !inputs[index].trim().startsWith("[") &&
-                          (inputs[index].includes("{") || inputs[index].includes("[")) && (
+                        {json && (
+                          <>
                             <Button
-                              className="compare-sanitize-btn"
-                              title="Extract clean JSON from surrounding log or text"
-                              onClick={() => handleExtract(index as 0 | 1)}
+                              aria-label={`Sort keys in ${label} alphabetically`}
+                              title="Sort object keys alphabetically (A to Z) recursively"
+                              onClick={() => formatSide(index as 0 | 1, true)}
                             >
-                              <Sparkles size={13} aria-hidden="true" /> Extract JSON
+                              <ArrowUpDown size={13} aria-hidden="true" /> Sort Keys (A→Z)
                             </Button>
-                          )}
+                            <Button
+                              aria-label={
+                                inputs[index].includes("\n")
+                                  ? `Minify ${label}`
+                                  : `Format ${label}`
+                              }
+                              title={
+                                inputs[index].includes("\n")
+                                  ? "Minify into a single compact line"
+                                  : "Format with 2 spaces"
+                              }
+                              onClick={() =>
+                                inputs[index].includes("\n")
+                                  ? minifySide(index as 0 | 1)
+                                  : formatSide(index as 0 | 1, false)
+                              }
+                            >
+                              {inputs[index].includes("\n") ? (
+                                <Minimize2 size={13} aria-hidden="true" />
+                              ) : (
+                                <AlignLeft size={13} aria-hidden="true" />
+                              )}
+                              {inputs[index].includes("\n") ? "Minify" : "Format"}
+                            </Button>
+                            {inputs[index].includes('\\"') && (
+                              <Button
+                                className="compare-sanitize-btn"
+                                title="Unescape stringified JSON (removes backslashes and unwraps outer quotes)"
+                                onClick={() => handleUnescape(index as 0 | 1)}
+                              >
+                                <Sparkles size={13} aria-hidden="true" /> Unescape
+                              </Button>
+                            )}
+                            {!inputs[index].trim().startsWith("{") &&
+                              !inputs[index].trim().startsWith("[") &&
+                              (inputs[index].includes("{") ||
+                                inputs[index].includes("[")) && (
+                                <Button
+                                  className="compare-sanitize-btn"
+                                  title="Extract clean JSON from surrounding log or text"
+                                  onClick={() => handleExtract(index as 0 | 1)}
+                                >
+                                  <Sparkles size={13} aria-hidden="true" /> Extract JSON
+                                </Button>
+                              )}
+                          </>
+                        )}
+                        <Button
+                          aria-label={`Copy ${label}`}
+                          title="Copy to clipboard"
+                          onClick={() => void copy(inputs[index])}
+                        >
+                          <Copy size={13} aria-hidden="true" />
+                          <span className="compare-copy-label">Copy</span>
+                        </Button>
+                        <Button
+                          aria-label={`Clear ${label}`}
+                          title="Clear this input"
+                          onClick={() => clearSide(index as 0 | 1)}
+                        >
+                          <Trash2 size={13} aria-hidden="true" /> Clear
+                        </Button>
                       </>
                     )}
-                    <Button
-                      aria-label={`Clear ${label}`}
-                      title="Clear this input"
-                      disabled={!inputs[index]}
-                      onClick={() => clearSide(index as 0 | 1)}
-                    >
-                      <Trash2 size={13} aria-hidden="true" /> Clear
-                    </Button>
-                    <Button
-                      aria-label={`Copy ${label}`}
-                      title="Copy to clipboard"
-                      disabled={!inputs[index]}
-                      onClick={() => void copy(inputs[index])}
-                    >
-                      <Copy size={13} aria-hidden="true" />
-                      <span className="compare-copy-label">Copy</span>
-                    </Button>
                   </div>
                 </section>
               ))}
@@ -1146,49 +1116,6 @@ export default function CompareApp({
                     </div>
                   </Suspense>
                 </>
-              )}
-              {(json || effectiveMode !== "unified") && (
-                <div
-                  className="compare-empty-hints"
-                  aria-label="Input guidance"
-                >
-                  {["Original", "Updated"].map((label, index) => (
-                    <div
-                      className="compare-empty-cell"
-                      key={label}
-                      data-empty={!inputs[index]}
-                      data-active={
-                        !mobile ||
-                        effectiveMode === "unified" ||
-                        (effectiveMode === "updated" ? 1 : 0) === index
-                      }
-                    >
-                      <div>
-                        <Clipboard size={22} aria-hidden="true" />
-                        <p className="font-body-md text-body-md">
-                          Paste {label.toLowerCase()} {json ? "JSON" : "text"}
-                        </p>
-                        <p className="font-code-sm text-code-sm">
-                          or drop a {json ? ".json" : "plain-text"} file here
-                        </p>
-                        <div className="font-code-sm text-code-sm">
-                          <Button
-                            aria-label={`Paste ${label} from clipboard`}
-                            onClick={() => void paste(index as 0 | 1)}
-                          >
-                            Paste from clipboard
-                          </Button>
-                          <Button
-                            aria-label={`Open ${label} file`}
-                            onClick={() => fileInputs.current[index]?.click()}
-                          >
-                            Open file
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
               )}
             </div>
             <div className="compare-editor-footer font-code-sm text-code-sm">

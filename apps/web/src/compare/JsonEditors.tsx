@@ -99,7 +99,9 @@ export default function JsonEditors({
                 },
               }),
               placeholder(
-                side ? "Paste updated JSON here…" : "Paste original JSON here…",
+                side
+                  ? "// Paste or drop updated JSON (Ctrl+V)"
+                  : "// Paste or drop original JSON (Ctrl+V)",
               ),
               highlightSpecialChars(),
               history(),
