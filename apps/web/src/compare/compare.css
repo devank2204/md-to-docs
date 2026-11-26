@@ -219,6 +219,38 @@
   border: 1px solid var(--sidebar-line);
   font-weight: 500;
 }
+.compare-sanitize-btn.ux-button {
+  background: color-mix(in srgb, var(--ux-warning-ink) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ux-warning-ink) 35%, transparent);
+  color: var(--sidebar-text);
+  font-weight: 500;
+}
+.compare-sanitize-btn.ux-button:hover {
+  background: color-mix(in srgb, var(--ux-warning-ink) 22%, transparent);
+}
+.json-filter-noise.ux-button[aria-pressed="true"] {
+  background: var(--sidebar-selected);
+  border-color: var(--sidebar-text);
+  color: var(--sidebar-text);
+}
+.compare-zen-toggle.ux-button {
+  border: 1px solid var(--sidebar-line);
+}
+.compare-app[data-zen="true"] .compare-header,
+.compare-app[data-zen="true"] .compare-sidebar,
+.compare-app[data-zen="true"] .compare-heading {
+  display: none !important;
+}
+.compare-app[data-zen="true"] .compare-main {
+  padding: 8px !important;
+}
+.compare-app[data-zen="true"] .compare-editor-stage[data-kind="json"],
+.compare-app[data-zen="true"] .json-editors .cm-editor,
+.compare-app[data-zen="true"] .compare-editors .cm-editor,
+.compare-app[data-zen="true"] .compare-editors .cm-mergeView {
+  height: calc(100svh - 130px) !important;
+  min-height: calc(100svh - 130px) !important;
+}
 .json-error {
   margin: 12px 16px;
   padding: 12px 14px;

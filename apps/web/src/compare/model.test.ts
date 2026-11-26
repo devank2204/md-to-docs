@@ -8,6 +8,10 @@ import {
   formatJSON,
   minifyJSON,
   repairJSON,
+  unescapeJSONString,
+  extractJSONFromText,
+  filterDynamicKeys,
+  generateMarkdownDiffTable,
 } from "./model";
 import { Chunk } from "@codemirror/merge";
 import { Text, EditorState } from "@codemirror/state";
@@ -52,6 +56,44 @@ test("repairJSON fixes trailing commas and single quotes", () => {
   assert.equal(fixed, true);
   assert.deepEqual(JSON.parse(repaired), { a: 1, b: [2, 3] });
 });
+test("unescapeJSONString unescapes stringified JSON", () => {
+  const escaped = '"{\\"user\\": \\"alice\\", \\"active\\": true}"';
+  const { unescaped, wasEscaped } = unescapeJSONString(escaped);
+  assert.equal(wasEscaped, true);
+  assert.deepEqual(JSON.parse(unescaped), { user: "alice", active: true });
+});
+test("extractJSONFromText extracts JSON from log line", () => {
+  const log = "2026-11-26 12:00:00 [ERROR] req: {\"status\": 500, \"msg\": \"failed\"} done";
+  const { extracted, found } = extractJSONFromText(log);
+  assert.equal(found, true);
+  assert.deepEqual(JSON.parse(extracted), { status: 500, msg: "failed" });
+});
+test("filterDynamicKeys removes timestamps and IDs", () => {
+  const payload = {
+    id: "123-abc",
+    name: "Widget",
+    createdAt: "2026-11-26T00:00:00Z",
+    nested: { timestamp: 123456789, value: 42 }
+  };
+  const filtered = filterDynamicKeys(payload) as Record<string, unknown>;
+  assert.deepEqual(filtered, {
+    name: "Widget",
+    nested: { value: 42 }
+  });
+});
+test("generateMarkdownDiffTable formats markdown table", () => {
+  const table = generateMarkdownDiffTable([
+    {
+      path: "$.status",
+      segments: ["status"],
+      type: "Modified",
+      old: "draft",
+      next: "published"
+    }
+  ]);
+  assert.ok(table.includes("| `$.status` | **Modified** | `\"draft\"` | `\"published\"` |"));
+});
+
 
 for (const [name, a, b, count] of [
   ["empty", "", "", 0],

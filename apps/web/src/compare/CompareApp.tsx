@@ -17,9 +17,21 @@ import {
   Minimize2,
   Trash2,
   Wrench,
+  Filter,
+  Maximize2,
+  Sparkles,
+  Table,
 } from "lucide-react";
-import { formatJSON, minifyJSON, repairJSON } from "./model";
+import {
+  formatJSON,
+  minifyJSON,
+  repairJSON,
+  unescapeJSONString,
+  extractJSONFromText,
+  generateMarkdownDiffTable,
+} from "./model";
 import { HomeIntroduction } from "../components/HomeIntroduction";
+
 import { CapacityDecision } from "../components/CapacityDecision";
 import { SupportDialog } from "../components/SupportDialog";
 import { useAppAppearance } from "../hooks/useAppAppearance";
@@ -167,6 +179,8 @@ export default function CompareApp({
   const [count, setCount] = useState(0);
   const [approx, setApprox] = useState(false);
   const [notice, setNotice] = useState("");
+  const [ignoreDynamicKeys, setIgnoreDynamicKeys] = useState(false);
+  const [zenMode, setZenMode] = useState(false);
   const nav = useRef<((next: boolean) => void) | null>(null);
   const importVersion = useRef([0, 0]);
   const fileInputs = useRef<(HTMLInputElement | null)[]>([]);
@@ -265,6 +279,45 @@ export default function CompareApp({
     const chars = text.length;
     return `${lines} lines · ${words} words · ${chars.toLocaleString()} chars`;
   };
+  const handleUnescape = (side: 0 | 1) => {
+    const res = unescapeJSONString(inputs[side]);
+    if (res.wasEscaped) {
+      update(side, res.unescaped);
+      setNotice(`Unescaped JSON in ${side === 0 ? "Original" : "Updated"}.`);
+    } else {
+      setNotice("Input does not appear to be an escaped JSON string.");
+    }
+  };
+  const handleExtract = (side: 0 | 1) => {
+    const res = extractJSONFromText(inputs[side]);
+    if (res.found) {
+      update(side, res.extracted);
+      setNotice(`Extracted clean JSON from ${side === 0 ? "Original" : "Updated"}.`);
+    } else {
+      setNotice("No valid JSON payload found in text.");
+    }
+  };
+  const copyMarkdownDiff = async () => {
+    if (json) {
+      const table = generateMarkdownDiffTable(jsonChanges);
+      await copy(table);
+      setNotice("Copied Markdown diff table to clipboard.");
+    } else {
+      const { createTwoFilesPatch } = await import("diff");
+      const patch = createTwoFilesPatch(
+        "Original",
+        "Updated",
+        inputs[0],
+        inputs[1],
+        undefined,
+        undefined,
+        { context },
+      );
+      await copy("```diff\n" + patch + "\n```");
+      setNotice("Copied Markdown diff patch to clipboard.");
+    }
+  };
+
 
   const validJSON =
     !json &&
@@ -382,7 +435,13 @@ export default function CompareApp({
     <div
       ref={root}
       data-sidebar={sidebarOpen}
+      data-zen={zenMode}
       onKeyDown={(event) => {
+        if (event.key === "Escape" && zenMode) {
+          event.preventDefault();
+          setZenMode(false);
+          return;
+        }
         if (event.key === "F7" && !event.defaultPrevented) {
           event.preventDefault();
           if (json) nav.current?.(!event.shiftKey);
@@ -466,6 +525,7 @@ export default function CompareApp({
                       onSelect={setSelectedJSON}
                       nav={nav}
                       onStatus={setJSONStatus}
+                      ignoreDynamicKeys={ignoreDynamicKeys}
                     />
                   </Suspense>
                   {!mobile && (
@@ -496,6 +556,24 @@ export default function CompareApp({
                     <ArrowUpDown size={14} aria-hidden="true" />
                     Sort Keys & Format Both
                   </Button>
+                  <Button
+                    className="json-filter-noise"
+                    state={ignoreDynamicKeys ? "selected" : "idle"}
+                    aria-pressed={ignoreDynamicKeys}
+                    title="Ignore dynamic environment keys (e.g., timestamps, IDs, createdAt, UUIDs) from diff"
+                    onClick={() => setIgnoreDynamicKeys((v) => !v)}
+                  >
+                    <Filter size={14} aria-hidden="true" />
+                    Ignore Dynamic Keys
+                  </Button>
+                  <Button
+                    onClick={copyMarkdownDiff}
+                    disabled={!jsonChanges.length}
+                    title="Copy Markdown diff table (great for GitHub PRs and Slack)"
+                  >
+                    <Table size={14} aria-hidden="true" />
+                    Copy Markdown Table
+                  </Button>
                 </>
               )}
               <Button
@@ -523,6 +601,19 @@ export default function CompareApp({
                 }
               >
                 Try example
+              </Button>
+              <Button
+                className="compare-zen-toggle"
+                state={zenMode ? "selected" : "idle"}
+                title={zenMode ? "Exit Fullscreen (Esc)" : "Zen Fullscreen Mode"}
+                onClick={() => setZenMode((v) => !v)}
+              >
+                {zenMode ? (
+                  <Minimize2 size={14} aria-hidden="true" />
+                ) : (
+                  <Maximize2 size={14} aria-hidden="true" />
+                )}
+                {zenMode ? "Exit Zen" : "Fullscreen"}
               </Button>
 
               {!json && (
@@ -819,6 +910,27 @@ export default function CompareApp({
                         >
                           <Minimize2 size={13} aria-hidden="true" /> Minify
                         </Button>
+                        {inputs[index].includes('\\"') && (
+                          <Button
+                            className="compare-sanitize-btn"
+                            title="Unescape stringified JSON (removes backslashes and unwraps outer quotes)"
+                            onClick={() => handleUnescape(index as 0 | 1)}
+                          >
+                            <Sparkles size={13} aria-hidden="true" /> Unescape
+                          </Button>
+                        )}
+                        {inputs[index].trim() &&
+                          !inputs[index].trim().startsWith("{") &&
+                          !inputs[index].trim().startsWith("[") &&
+                          (inputs[index].includes("{") || inputs[index].includes("[")) && (
+                            <Button
+                              className="compare-sanitize-btn"
+                              title="Extract clean JSON from surrounding log or text"
+                              onClick={() => handleExtract(index as 0 | 1)}
+                            >
+                              <Sparkles size={13} aria-hidden="true" /> Extract JSON
+                            </Button>
+                          )}
                       </>
                     )}
                     <Button

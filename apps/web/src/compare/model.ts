@@ -172,9 +172,17 @@ function decode(value: unknown): unknown {
         )
     : value;
 }
-export function compareJSON(a: string, b: string) {
-  const left = JSON.parse(a),
+export function compareJSON(
+  a: string,
+  b: string,
+  options?: { ignoreDynamicKeys?: boolean },
+) {
+  let left = JSON.parse(a),
     right = JSON.parse(b);
+  if (options?.ignoreDynamicKeys) {
+    left = filterDynamicKeys(left);
+    right = filterDynamicKeys(right);
+  }
   // Bound library array-LCS work before comparison; traversal validates size only.
   const stack = [
     { value: left, depth: 0 },
@@ -193,8 +201,10 @@ export function compareJSON(a: string, b: string) {
       for (const child of Object.values(value))
         stack.push({ value: child, depth: depth + 1 });
   }
-  const encodedLeft = encode(a),
-    encodedRight = encode(b);
+  const strLeft = options?.ignoreDynamicKeys ? JSON.stringify(left) : a;
+  const strRight = options?.ignoreDynamicKeys ? JSON.stringify(right) : b;
+  const encodedLeft = encode(strLeft),
+    encodedRight = encode(strRight);
   const delta = engine.diff(encodedLeft, encodedRight);
   return {
     left,
@@ -284,5 +294,172 @@ export function repairJSON(text: string): {
       };
     }
   }
+}
+
+export function unescapeJSONString(text: string): {
+  unescaped: string;
+  wasEscaped: boolean;
+} {
+  const trimmed = text.trim();
+  if (!trimmed) return { unescaped: text, wasEscaped: false };
+
+  // Case 1: Outer-quoted string containing JSON (e.g. "{\"name\":\"test\"}")
+  if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    try {
+      const unwrapped = JSON.parse(trimmed);
+      if (typeof unwrapped === "string") {
+        const parsedInner = JSON.parse(unwrapped);
+        return {
+          unescaped: JSON.stringify(parsedInner, null, 2),
+          wasEscaped: true,
+        };
+      }
+    } catch {
+      // Continue to next check
+    }
+  }
+
+  // Case 2: Contains escaped quotes \"
+  if (trimmed.includes('\\"')) {
+    try {
+      const unescaped = trimmed.replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+      const parsed = JSON.parse(unescaped);
+      return {
+        unescaped: JSON.stringify(parsed, null, 2),
+        wasEscaped: true,
+      };
+    } catch {
+      // Continue
+    }
+  }
+
+  return { unescaped: text, wasEscaped: false };
+}
+
+export function extractJSONFromText(text: string): {
+  extracted: string;
+  found: boolean;
+} {
+  const trimmed = text.trim();
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (ch === "{" || ch === "[") {
+      const open = ch;
+      const close = ch === "{" ? "}" : "]";
+      let depth = 0;
+      let inString = false;
+      let escape = false;
+
+      for (let j = i; j < trimmed.length; j++) {
+        const c = trimmed[j];
+        if (inString) {
+          if (escape) {
+            escape = false;
+          } else if (c === "\\") {
+            escape = true;
+          } else if (c === '"') {
+            inString = false;
+          }
+        } else {
+          if (c === '"') {
+            inString = true;
+          } else if (c === open) {
+            depth++;
+          } else if (c === close) {
+            depth--;
+            if (depth === 0) {
+              const candidate = trimmed.slice(i, j + 1);
+              try {
+                const parsed = JSON.parse(candidate);
+                if (typeof parsed === "object" && parsed !== null) {
+                  return {
+                    extracted: JSON.stringify(parsed, null, 2),
+                    found: true,
+                  };
+                }
+              } catch {
+                // Keep searching
+              }
+              break;
+            }
+          }
+        }
+      }
+    }
+  }
+  return { extracted: text, found: false };
+}
+
+export const DEFAULT_NOISE_KEYS = new Set([
+  "id",
+  "_id",
+  "uuid",
+  "guid",
+  "timestamp",
+  "createdat",
+  "updatedat",
+  "created_at",
+  "updated_at",
+  "traceid",
+  "trace_id",
+  "spanid",
+  "span_id",
+  "requestid",
+  "request_id",
+]);
+
+export function filterDynamicKeys(
+  value: unknown,
+  customKeys?: string[],
+): unknown {
+  const filterSet = customKeys
+    ? new Set(customKeys.map((k) => k.toLowerCase()))
+    : DEFAULT_NOISE_KEYS;
+
+  if (Array.isArray(value)) {
+    return value.map((item) => filterDynamicKeys(item, customKeys));
+  }
+  if (value !== null && typeof value === "object") {
+    const filtered: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (!filterSet.has(k.toLowerCase())) {
+        filtered[k] = filterDynamicKeys(v, customKeys);
+      }
+    }
+    return filtered;
+  }
+  return value;
+}
+
+export function generateMarkdownDiffTable(changes: Change[]): string {
+  if (!changes.length) {
+    return "### Diff Summary\n\nNo differences found between Original and Updated.";
+  }
+  const rows = [
+    "### JSON Diff Summary",
+    "",
+    "| Path | Type | Original | Updated |",
+    "| :--- | :--- | :--- | :--- |",
+  ];
+  for (const c of changes) {
+    const oldStr =
+      c.old === undefined
+        ? "—"
+        : "`" +
+          JSON.stringify(c.old)
+            .replace(/\|/g, "\\|")
+            .slice(0, 80) +
+          "`";
+    const nextStr =
+      c.next === undefined
+        ? "—"
+        : "`" +
+          JSON.stringify(c.next)
+            .replace(/\|/g, "\\|")
+            .slice(0, 80) +
+          "`";
+    rows.push(`| \`${c.path}\` | **${c.type}** | ${oldStr} | ${nextStr} |`);
+  }
+  return rows.join("\n");
 }
 

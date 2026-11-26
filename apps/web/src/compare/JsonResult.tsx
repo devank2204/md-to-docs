@@ -25,6 +25,7 @@ export default function JsonResult({
   onSelect,
   nav,
   onStatus,
+  ignoreDynamicKeys = false,
 }: {
   a: string;
   b: string;
@@ -32,6 +33,7 @@ export default function JsonResult({
   onSelect: (index: number) => void;
   nav: React.MutableRefObject<((next: boolean) => void) | null>;
   onStatus: (status: JSONReviewStatus) => void;
+  ignoreDynamicKeys?: boolean;
 }) {
   const [result, setResult] = useState<JSONReviewStatus>();
   const callbacks = useRef({ onStatus, onSelect });
@@ -60,7 +62,9 @@ export default function JsonResult({
         if (!a.trim() || !b.trim())
           next = { a, b, count: 0, ready: false, errors };
         else {
-          const { delta, left, scrollPairs } = compareJSON(a, b);
+          const { delta, left, scrollPairs } = compareJSON(a, b, {
+            ignoreDynamicKeys,
+          });
           const changes = changesFromDelta(delta, left);
           next = {
             a,
@@ -87,7 +91,7 @@ export default function JsonResult({
       callbacks.current.onSelect(-1);
     }, 200);
     return () => clearTimeout(timer);
-  }, [a, b]);
+  }, [a, b, ignoreDynamicKeys]);
   const current = result?.a === a && result?.b === b;
   const ready = current && result.ready;
   const changes = ready ? (result.changes ?? []) : [];
