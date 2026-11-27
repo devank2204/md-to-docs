@@ -1,5 +1,65 @@
 # Current workstate
 
+## SEO & AI Search (GEO) Iteration 2 & UI Sanity · 2026-11-27
+
+Completed Iteration 2 of [SEO_ACTION_PLAN.md](operations/SEO_ACTION_PLAN.md)
+while preserving [DESIGN.md](../DESIGN.md) cream/dark/black identity and
+protected typography (`HomeIntroduction` `<h1>` kept intact; `SEO-08` deferred):
+- `apps/web/src/routes/trustRoutes.ts`, `SiteFooter.tsx`, `App.tsx`,
+  `landingStatic.tsx`: added crawlable prerendered `/privacy/` and `/about/`
+  pages linked via `<a href>` in `SiteFooter`.
+- `apps/web/src/routes/useCaseRoutes.ts` & `landingData.ts`: added programmatic
+  AI-workflow landing routes (`/chatgpt-to-word/`, `/claude-to-google-docs/`,
+  `/markdown-tables-to-word/`) sharing the existing `renderLanding` shell.
+- `apps/web/public/og-image.png` & `scripts/generate-og-image.mjs`: generated
+  `1200×630` cream OG image; switched `prerender.ts` to `summary_large_image`.
+- `apps/web/index.html` & `scripts/prerender.ts`: switched Google Fonts to
+  non-blocking `media="print" onload="this.media='all'"` with `<noscript>`
+  fallback and synced `appAppearance` inline script in `cleanBaseTemplate()`.
+- `netlify.toml`: added `Content-Security-Policy` header allowing
+  `'wasm-unsafe-eval'`, Google Fonts, and `blob:` workers.
+- `.github/workflows/seo-check.yml`: added CI + weekly cron SEO gate running
+  `build && prerender && verify:seo`.
+
+Verification:
+- `corepack pnpm --filter web build && corepack pnpm prerender && corepack pnpm verify:seo`:
+  passed for all 15 routes, `sitemap.xml`, `robots.txt`, `llms.txt`, `404.html`,
+  and `og-image.png`.
+- Playwright UI/Identity & SEO sanity (`tests/browser/seo.spec.ts` +
+  `tests/browser/identity.spec.ts` via Edge): **17 passed (18.4s)** — verified
+  390px/1440px typography & wordmark, cream/dark controls, Mermaid fonts,
+  375/768/1440px layouts, and no-JS readability. Not committed or pushed yet.
+
+## SEO & AI Search (GEO) Iteration 1 · 2026-11-27
+
+Created weighted backlog in [SEO_ACTION_PLAN.md](operations/SEO_ACTION_PLAN.md)
+using `claude-seo` category weights (`Content 23`, `Technical 22`, `On-Page 20`,
+`Schema 10`, `Performance 10`, `GEO 10`, `Images 5`) and dynamic
+`(Weight × Impact) / Effort` scoring.
+
+Shipped Iteration 1 (`SEO-01` through `SEO-05`, `SEO-07`, `SEO-09`):
+- `netlify.toml`: forced 301 redirects from `mdtodocs.netlify.app` (HTTP/HTTPS)
+  to `https://mdtodocs.com/:splat`, plus `X-Robots-Tag: noindex, nofollow` on
+  `deploy-preview` and `branch-deploy` contexts.
+- `apps/web/src/routes/landingData.ts` & `LandingPageContent.tsx`: populated
+  unique `featureBullets`, `formatMatrix`, `limitations`, and `faqs` across all
+  8 landing routes and rendered them visibly alongside contextual internal
+  cross-links (preserving `DESIGN.md` typography and cream palette).
+- `apps/web/src/routes/metadata.ts`: upgraded JSON-LD to `@graph` with
+  `WebApplication` (free `Offer`), `BreadcrumbList`, `Organization`, and `WebSite`.
+- `scripts/prerender.ts` & `apps/web/src/landingStatic.tsx`: removed
+  `landing-booting` `visibility:hidden` on `#root`, added `<SiteFooter />` to
+  prerendered compare routes, added `<lastmod>` to `sitemap.xml`, added AI
+  search crawler rules in `robots.txt`, and generated `/llms.txt`.
+- `scripts/verify-seo.ts` (`pnpm verify:seo`): automated build-time SEO gate
+  verifying all 10 routes, `sitemap.xml`, `robots.txt`, `llms.txt`, and `404.html`.
+
+Verification: `corepack pnpm --filter web build` (`tsc -b && vite build`),
+`corepack pnpm prerender` (10 routes), and `corepack pnpm verify:seo` all
+passed. `tests/browser/seo.spec.ts` did not run because Playwright's
+`webServer` invokes `pnpm` directly, which is not on Windows `PATH` in this
+shell. Not committed or pushed yet.
+
 ## Linked JSON scrolling and three appearances · 2026-11-17
 
 Owner requested visible scroll sync, absolute Black alongside Cream and the

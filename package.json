@@ -8,6 +8,7 @@
     "start": "pnpm --filter web dev",
     "build": "pnpm -r build && pnpm prerender",
     "prerender": "tsx --tsconfig apps/web/tsconfig.app.json scripts/prerender.ts",
+    "verify:seo": "tsx --tsconfig apps/web/tsconfig.app.json scripts/verify-seo.ts",
     "test": "pnpm --filter @mdtodocs/fidelity-lab test",
     "test:update": "pnpm --filter @mdtodocs/fidelity-lab test:update",
     "test:browser": "playwright test"

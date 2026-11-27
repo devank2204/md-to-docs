@@ -1,7 +1,6 @@
 import type { LandingRoutePath } from "@/routes/landingData";
 import { LANDING_ROUTES } from "@/routes/landingData";
 import { BrandWordmark } from "./BrandWordmark";
-import { useStore } from "@/store";
 type Navigation = {onNavigateRoute?: (path:LandingRoutePath)=>void};
 export function ToolsLinks({onNavigateRoute}:Navigation={}) {
   return (
@@ -56,13 +55,8 @@ export function SiteFooter({onNavigateRoute}:Navigation={}) {
         <ToolsLinks onNavigateRoute={onNavigateRoute} />
       </div>
       <div className="ux-footer-bottom">
-        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("mdtodocs:support", {detail:"privacy"}))}>Privacy</button>
-        <button
-          type="button"
-          onClick={() => useStore.getState().setIsAboutModalOpen(true)}
-        >
-          About
-        </button>
+        <a href="/privacy/">Privacy</a>
+        <a href="/about/">About</a>
         <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("mdtodocs:support", {detail:"feedback"}))}>Feedback</button>
         <span>Documents stay in this browser.</span>
       </div>
