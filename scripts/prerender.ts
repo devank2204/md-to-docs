@@ -1,37 +1,32 @@
-import {HomeIntroduction} from '../apps/web/src/components/HomeIntroduction';
 import { COMPARE_ROUTES } from "../apps/web/src/routes/compareRoutes";
-import { renderToStaticMarkup } from "react-dom/server";
-import { createElement } from "react";
+import { TRUST_ROUTES, type TrustRouteSpec } from "../apps/web/src/routes/trustRoutes";
+import { USE_CASE_ROUTES } from "../apps/web/src/routes/useCaseRoutes";
 import { MATERIAL_SYMBOLS_URL } from '../apps/web/materialSymbols';
 import { structuredData } from '../apps/web/src/routes/metadata';
-import { renderLanding } from '../apps/web/src/landingStatic';
+import { renderCompare, renderLanding, renderTrustPage } from '../apps/web/src/landingStatic';
 import fs from 'fs/promises';
 import path from 'path';
 
 import { LANDING_ROUTES, type RouteLandingSpec, BASE_URL } from '../apps/web/src/routes/landingData';
 
-type RouteSEO = Pick<RouteLandingSpec,'path'|'title'|'description'|'canonical'|'h1'|'lead'> | (typeof COMPARE_ROUTES)[keyof typeof COMPARE_ROUTES];
+type RouteSEO =
+  | (Pick<RouteLandingSpec, 'title' | 'description' | 'canonical' | 'h1' | 'lead'> & { path: string; featureBullets?: string[] })
+  | (typeof COMPARE_ROUTES)[keyof typeof COMPARE_ROUTES]
+  | TrustRouteSpec;
 
-const ROUTES: RouteSEO[] = [...Object.values(LANDING_ROUTES),...Object.values(COMPARE_ROUTES)];
+const ROUTES: RouteSEO[] = [
+  ...Object.values(LANDING_ROUTES),
+  ...Object.values(USE_CASE_ROUTES),
+  ...Object.values(COMPARE_ROUTES),
+  ...Object.values(TRUST_ROUTES),
+];
 
 const generateSSRHtml = (spec: RouteSEO, mobile = false) =>
-  spec.path.includes("-compare")
-    ? renderToStaticMarkup(
-        createElement(
-          "main",
-          null,
-          createElement("a", { href: "/" }, "MDToDocs"),
-          createElement(HomeIntroduction, {content:spec}),
-          createElement(
-            "p",
-            null,
-            "Compare AI-generated drafts, Markdown revisions and JSON in technical specifications. Processing stays local in your browser; inputs are never saved.",
-          ),
-          createElement("a", { href: "/text-compare/" }, "Text Compare"),
-          createElement("a", { href: "/json-compare/" }, "JSON Compare"),
-        ),
-      )
-    : renderLanding(spec as RouteLandingSpec, mobile);
+  spec.path === '/privacy' || spec.path === '/about'
+    ? renderTrustPage(spec as TrustRouteSpec)
+    : spec.path.includes("-compare")
+      ? renderCompare(spec)
+      : renderLanding(spec as RouteLandingSpec, mobile);
 
 
 function generateJsonLd(route: RouteSEO): string {
@@ -41,10 +36,12 @@ function generateJsonLd(route: RouteSEO): string {
 }
 
 function generateSitemapXml(routes: RouteSEO[]): string {
+  const lastmod = new Date().toISOString().slice(0, 10);
   const urls = routes
     .map(
       r => `  <url>
     <loc>${r.canonical}</loc>
+    <lastmod>${lastmod}</lastmod>
   </url>`
     )
     .join('\n');
@@ -57,11 +54,37 @@ ${urls}
 }
 
 function generateRobotsTxt(): string {
-  return `User-agent: *
+  return `User-agent: Googlebot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: *
 Allow: /
 
 Sitemap: ${BASE_URL}/sitemap.xml
 `;
+}
+
+function generateLlmsTxt(routes: RouteSEO[]): string {
+  const lines = [
+    '# MDToDocs',
+    '',
+    '> Client-side Markdown to Word (.docx), Google Docs, PDF, HTML, Rich Text, and Mermaid diagram converter. No sign-in required; documents stay in your browser.',
+    '',
+    '## Tools & Routes',
+    '',
+    ...routes.map((r) => `- [${r.h1}](${r.canonical}): ${r.description}`),
+    '',
+  ];
+  return lines.join('\n');
 }
 
 function cleanBaseTemplate(rawHtml: string): string {
@@ -72,15 +95,23 @@ function cleanBaseTemplate(rawHtml: string): string {
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <script>document.documentElement.classList.add('landing-booting')</script>
-    <style>html.landing-booting #root{visibility:hidden}</style>
+    <script>
+      try {
+        const preference = JSON.parse(localStorage.getItem('md-to-docs-storage') || '{}').state?.appAppearance;
+        document.documentElement.dataset.appearance = preference === 'dark' || (preference === 'system' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'cream';
+      } catch { /* Cream remains the default when storage is unavailable. */ }
+    </script>
     <link rel="icon" type="image/png" href="/mark.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>mdtodocs: Markdown to Documents</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="${MATERIAL_SYMBOLS_URL}" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+    <link href="${MATERIAL_SYMBOLS_URL}" rel="stylesheet" media="print" onload="this.media='all'" />
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript>
+      <link href="${MATERIAL_SYMBOLS_URL}" rel="stylesheet" />
+      <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+    </noscript>
     ${scriptTags.join('\n    ')}
     ${cssTags.join('\n    ')}
   </head>
@@ -128,15 +159,18 @@ export async function runPrerender() {
     process.exit(1);
   }
 
-  // 1. Generate Sitemap & Robots in public and dist
+  // 1. Generate Sitemap, Robots & llms.txt in public and dist
   const sitemapXml = generateSitemapXml(ROUTES);
   const robotsTxt = generateRobotsTxt();
+  const llmsTxt = generateLlmsTxt(ROUTES);
 
   await fs.writeFile(path.join(distDir, 'sitemap.xml'), sitemapXml);
   await fs.writeFile(path.join(distDir, 'robots.txt'), robotsTxt);
+  await fs.writeFile(path.join(distDir, 'llms.txt'), llmsTxt);
   await fs.writeFile(path.join(publicDir, 'sitemap.xml'), sitemapXml);
   await fs.writeFile(path.join(publicDir, 'robots.txt'), robotsTxt);
-  console.log('Generated sitemap.xml and robots.txt in public/ and dist/');
+  await fs.writeFile(path.join(publicDir, 'llms.txt'), llmsTxt);
+  console.log('Generated sitemap.xml, robots.txt, and llms.txt in public/ and dist/');
 
   // 2. Generate 404.html in dist
   const notFoundHtml = generate404Html(templateHtml);
@@ -180,12 +214,14 @@ export async function runPrerender() {
     <meta property="og:url" content="${route.canonical}" />
     <meta property="og:title" content="${route.title}" />
     <meta property="og:description" content="${route.description}" />
-    <meta property="og:image" content="${BASE_URL}/mark.png" />
+    <meta property="og:image" content="${BASE_URL}/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <!-- Twitter Cards -->
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${route.title}" />
     <meta name="twitter:description" content="${route.description}" />
-    <meta name="twitter:image" content="${BASE_URL}/mark.png" />
+    <meta name="twitter:image" content="${BASE_URL}/og-image.png" />
     <!-- Schema.org JSON-LD -->
     <script type="application/ld+json">
 ${jsonLd}

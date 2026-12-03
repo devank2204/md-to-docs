@@ -1,0 +1,21 @@
+# MDToDocs
+
+> Client-side Markdown to Word (.docx), Google Docs, PDF, HTML, Rich Text, and Mermaid diagram converter. No sign-in required; documents stay in your browser.
+
+## Tools & Routes
+
+- [Markdown to Docs](https://mdtodocs.com/): Paste Markdown, preview technical content, and choose Word, Google Docs, PDF, HTML or formatted rich text. No account required.
+- [Convert Markdown to Microsoft Word (.docx)](https://mdtodocs.com/markdown-to-word/): Paste or import Markdown, inspect the preview, then export a Word document with the existing DOCX workflow.
+- [Convert Markdown to PDF](https://mdtodocs.com/markdown-to-pdf/): Preview your Markdown document and prepare it for the browser print dialog. Choose Save as PDF where your browser supports it.
+- [Paste Markdown into Google Docs](https://mdtodocs.com/markdown-to-google-docs/): Preview Markdown and copy formatted content to paste into Google Docs, or download a Word file for import. No Google account connection required.
+- [Convert Markdown to Standalone HTML](https://mdtodocs.com/markdown-to-html/): Paste Markdown, check the rendered document, and export standalone HTML for viewing in a browser.
+- [Convert Markdown to Rich Text](https://mdtodocs.com/markdown-to-rich-text/): Turn Markdown into formatted clipboard content. Preview headings, lists and tables before pasting into a rich text editor.
+- [Mermaid to SVG](https://mdtodocs.com/mermaid-to-svg/): Paste Mermaid source, inspect the diagram, and download an SVG image for documents and presentations.
+- [Mermaid to PNG](https://mdtodocs.com/mermaid-to-png/): Render Mermaid source and download a PNG diagram with a choice of scale and background. Inspect the result before sharing.
+- [Convert ChatGPT Markdown to Word (.docx)](https://mdtodocs.com/chatgpt-to-word/): Paste ChatGPT Markdown responses with tables, code blocks, and LaTeX math, inspect the preview, and export a clean Microsoft Word (.docx) file.
+- [Paste Claude Markdown into Google Docs](https://mdtodocs.com/claude-to-google-docs/): Turn Claude Artifacts and Markdown responses into formatted Google Docs content via clean clipboard copy or Word (.docx) handoff.
+- [Convert Markdown Tables & Math to Word](https://mdtodocs.com/markdown-tables-to-word/): Convert GitHub Flavored Markdown tables and LaTeX equations into properly formatted Microsoft Word (.docx) tables with repeating headers.
+- [Text Compare](https://mdtodocs.com/text-compare/): Compare text and Markdown revisions locally with editable side-by-side and unified differences.
+- [JSON Compare](https://mdtodocs.com/json-compare/): Compare JSON specifications locally, ignoring formatting and object key order while preserving array order.
+- [Privacy & Local Processing](https://mdtodocs.com/privacy/): MDToDocs runs Markdown and diagram conversion locally in your browser without mandatory sign-in or server-side document storage.
+- [About MDToDocs.com](https://mdtodocs.com/about/): Learn how MDToDocs converts technical Markdown, tables, LaTeX math, and Mermaid diagrams into clean Word, Google Docs, PDF, and HTML.

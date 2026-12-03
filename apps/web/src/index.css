@@ -1142,11 +1142,50 @@ html[data-appearance="black"] :is([data-editor-pane], [data-preview-pane]:not([d
 html[data-appearance="black"] .ux-menu-items { --ux-menu-bg: #000; }
 }
 .app-appearance-menu > summary.ux-button { padding: 6px; width: 32px; height: 32px; gap: 0; }
-.app-appearance-menu .ux-menu-items { min-width: 166px; }
-.app-appearance-options { display: grid; gap: 4px; }
-.app-appearance-options > button { justify-content: flex-start; border: 0; width: 100%; }
-.app-appearance-options > button > svg { margin-left: auto; }
-.app-appearance-swatch { width: 14px; height: 14px; border: 1px solid var(--sidebar-muted); border-radius: 50%; flex-shrink: 0; }
-.app-appearance-swatch[data-mode="cream"] { background: #faf9f6; }
-.app-appearance-swatch[data-mode="dark"] { background: #141614; }
-.app-appearance-swatch[data-mode="black"] { background: #000; }
+.app-appearance-menu .ux-menu-items { min-width: 172px; padding: 6px; }
+.app-appearance-options { display: flex; flex-direction: column; gap: 3px; }
+.app-appearance-options > button {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  border: 0 !important;
+  width: 100% !important;
+  padding: 8px 10px !important;
+  font-size: 13px !important;
+  line-height: 1.2 !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+  transition: background-color 0.15s ease;
+}
+.app-appearance-options > button:hover {
+  background: var(--sidebar-selected, rgba(0, 0, 0, 0.06)) !important;
+}
+.app-appearance-options > button[aria-pressed="true"] {
+  font-weight: 500;
+}
+.app-appearance-label {
+  flex: 1;
+  text-align: left;
+}
+.app-appearance-options > button > svg {
+  margin-left: auto !important;
+  flex-shrink: 0 !important;
+  opacity: 0.9;
+}
+.app-appearance-swatch {
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid var(--sidebar-muted, #888);
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+  box-sizing: border-box;
+}
+.app-appearance-swatch[data-mode="cream"] { background: #faf9f6; border-color: #bbb; }
+.app-appearance-swatch[data-mode="dark"] { background: #1c2e24; border-color: #3b5c48; }
+.app-appearance-swatch[data-mode="black"] { background: #000000; border-color: #555; }
+

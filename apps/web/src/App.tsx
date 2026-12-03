@@ -1,4 +1,5 @@
 import {compareRoute} from './routes/compareRoutes';
+import { trustRoute, type TrustRouteSpec } from './routes/trustRoutes';
 import { LoadingSkeleton } from "./components/LoadingSkeleton";
 import { SupportDialog } from "./components/SupportDialog";
 import { GlobalFileDrop } from './components/GlobalFileDrop';
@@ -337,9 +338,10 @@ function App() {
     window.addEventListener("mdtodocs:document-opened", open);
     return () => window.removeEventListener("mdtodocs:document-opened", open);
   }, []);
+  const trustSpec = trustRoute(path);
   const spec = compareRoute(path);
   useLayoutEffect(() => {
-    if (spec) {
+    if (spec || trustSpec) {
       const startup = (window as any).__mdStartup;
       startup?.dispose();
       if (startup) {
@@ -348,24 +350,54 @@ function App() {
         startup.focused = false;
       }
     }
-  }, [spec]);
+  }, [spec, trustSpec]);
   useEffect(() => {
-    if (!spec) return;
-    document.title = spec.title;
+    const active = spec ?? trustSpec;
+    if (!active) return;
+    document.title = active.title;
     document
       .querySelector('meta[name="description"]')
-      ?.setAttribute("content", spec.description);
+      ?.setAttribute("content", active.description);
     document
       .querySelector('link[rel="canonical"]')
-      ?.setAttribute("href", spec.canonical);
+      ?.setAttribute("href", active.canonical);
     for (const key of ["title", "description", "url"] as const) {
       document
         .querySelector(`meta[property="og:${key}"]`)
-        ?.setAttribute("content", key === "url" ? spec.canonical : spec[key]);
+        ?.setAttribute("content", key === "url" ? active.canonical : active[key]);
     }
     const schema = document.querySelector('script[type="application/ld+json"]');
-    if (schema) schema.textContent = JSON.stringify(structuredData(spec));
-  }, [spec]);
+    if (schema) schema.textContent = JSON.stringify(structuredData(active));
+  }, [spec, trustSpec]);
+  if (trustSpec) {
+    return (
+      <div className="min-h-screen flex flex-col bg-surface text-on-surface">
+        <header className="h-12 border-b border-outline-variant/30 bg-surface-container-low flex items-center px-4 sm:px-6">
+          <a href="/" className="text-sm font-medium text-on-surface hover:underline">
+            ← Back to MDToDocs
+          </a>
+        </header>
+        <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-12">
+          <HomeIntroduction content={trustSpec} />
+          <div className="space-y-8 text-secondary text-sm leading-relaxed">
+            {(trustSpec as TrustRouteSpec).sections.map((section) => (
+              <section key={section.heading}>
+                <h2 className="font-serif text-lg font-medium text-on-surface mb-2">
+                  {section.heading}
+                </h2>
+                <div className="space-y-3">
+                  {section.paragraphs.map((p) => (
+                    <p key={p}>{p}</p>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </main>
+        <SiteFooter />
+      </div>
+    );
+  }
   return spec ? (
     <FeatureBoundary>
       <CompareApp

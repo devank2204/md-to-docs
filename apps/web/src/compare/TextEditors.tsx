@@ -35,6 +35,7 @@ export function TextEditors({
   context,
   onStatus,
   nav,
+  focusDiff = false,
 }: {
   a: string;
   b: string;
@@ -45,6 +46,7 @@ export function TextEditors({
   context: number;
   onStatus: (count: number, approx: boolean, active?: number) => void;
   nav: { current: ((next: boolean) => void) | null };
+  focusDiff?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const syncing = useRef(false);
@@ -100,7 +102,11 @@ export function TextEditors({
     const extensions = (side: 0 | 1) => [
       EditorState.lineSeparator.of("\n"),
       highlightSpecialChars(),
-      placeholder(side ? "Paste updated text…" : "Paste original text…"),
+      placeholder(
+        side
+          ? "// Paste or drop updated text (Ctrl+V)"
+          : "// Paste or drop original text (Ctrl+V)",
+      ),
       appearance.current.of(
         EditorView.theme(
           {},
@@ -152,7 +158,9 @@ export function TextEditors({
     ];
     const config = {
       diffConfig: { scanLimit: 500, timeout: 50 },
-      collapseUnchanged: { margin: context, minSize: 8 },
+      collapseUnchanged: focusDiff
+        ? { margin: 1, minSize: 3 }
+        : { margin: context, minSize: 8 },
     };
     let merge: MergeView | undefined;
     if (mode === "side") {
@@ -223,7 +231,7 @@ export function TextEditors({
       else editors.current.forEach((e) => e.destroy());
       editors.current = [];
     };
-  }, [mode, whitespace, context, readOnly]);
+  }, [mode, whitespace, context, readOnly, focusDiff]);
   useEffect(() => {
     syncing.current = true;
     editors.current.forEach((editor, index) => {

@@ -1,30 +1,62 @@
-import { useMobileLayout } from "../hooks/useMobileLayout";
 import { CompareHeader } from "./CompareHeader";
 import type { JSONReviewStatus } from "./JsonResult";
 import {
-  Upload,
   Copy,
   AlignLeft,
-  ArrowLeftRight,
   LockKeyhole,
-  Clipboard,
   Link2,
   Unlink2,
   CheckCircle2,
   Circle,
   AlertCircle,
+  ArrowUpDown,
+  Minimize2,
+  Trash2,
+  Maximize2,
+  Sparkles,
+  SlidersHorizontal,
+  Download,
+  ChevronLeft,
+  ChevronRight,
+  Wrench,
 } from "lucide-react";
+import {
+  formatJSON,
+  minifyJSON,
+  repairJSON,
+  unescapeJSONString,
+  extractJSONFromText,
+  applyChangeToJSON,
+  type Change,
+} from "./model";
+import { DiffInspectorDrawer } from "./DiffInspectorDrawer";
 import { HomeIntroduction } from "../components/HomeIntroduction";
+
 import { CapacityDecision } from "../components/CapacityDecision";
 import { SupportDialog } from "../components/SupportDialog";
 import { useAppAppearance } from "../hooks/useAppAppearance";
 import { useStore } from "../store";
 import { Button, Menu } from "../components/Controls";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { WorkspaceSidebar } from "../components/WorkspaceSidebar";
 import { compareRoute } from "../routes/compareRoutes";
 import type { LandingRoutePath } from "../routes/landingData";
 import "./compare.css";
+
+const compareMobileQuery = "(max-width: 768px)";
+function useCompareMobile() {
+  return useSyncExternalStore(
+    (callback) => {
+      const media = window.matchMedia(compareMobileQuery);
+      media.addEventListener("change", callback);
+      return () => media.removeEventListener("change", callback);
+    },
+    () => typeof window !== "undefined" && window.matchMedia(compareMobileQuery).matches,
+    () => false,
+  );
+}
+
 const TextEditors = lazy(() =>
   import("./TextEditors").then((m) => ({ default: m.TextEditors })),
 );
@@ -153,7 +185,7 @@ export default function CompareApp({
     ...memory[json ? "json" : "text"],
   ]);
   const [mode, setMode] = useState("side");
-  const mobile = useMobileLayout();
+  const mobile = useCompareMobile();
   const [whitespace, setWhitespace] = useState(false);
   const [ignoreSpace, setIgnoreSpace] = useState(false);
   const [ignoreCase, setIgnoreCase] = useState(false);
@@ -161,9 +193,11 @@ export default function CompareApp({
   const [count, setCount] = useState(0);
   const [approx, setApprox] = useState(false);
   const [notice, setNotice] = useState("");
+  const [zenMode, setZenMode] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [focusDiff, setFocusDiff] = useState(false);
   const nav = useRef<((next: boolean) => void) | null>(null);
   const importVersion = useRef([0, 0]);
-  const fileInputs = useRef<(HTMLInputElement | null)[]>([]);
   useEffect(() => {
     return () => {
       importVersion.current[0]++;
@@ -193,6 +227,129 @@ export default function CompareApp({
       setNotice("Clipboard unavailable. Select and copy the input instead.");
     }
   };
+  const sortBoth = () => {
+    try {
+      if (!inputs[0].trim() && !inputs[1].trim()) return;
+      const next0 = inputs[0].trim() ? formatJSON(inputs[0], true, 2) : inputs[0];
+      const next1 = inputs[1].trim() ? formatJSON(inputs[1], true, 2) : inputs[1];
+      replace([next0, next1]);
+      setNotice("Sorted keys alphabetically and formatted both inputs.");
+    } catch {
+      setNotice("Could not sort keys. Make sure inputs contain valid JSON.");
+    }
+  };
+  const autoRepair = (side: 0 | 1) => {
+    const res = repairJSON(inputs[side]);
+    if (res.fixed) {
+      update(side, res.repaired);
+      setNotice(`Repaired syntax in ${side === 0 ? "Original" : "Updated"}.`);
+    } else {
+      setNotice(`Could not automatically repair syntax: ${res.error || "unknown error"}`);
+    }
+  };
+  const formatSide = (side: 0 | 1, sortKeys: boolean) => {
+    try {
+      update(side, formatJSON(inputs[side], sortKeys, 2));
+      if (sortKeys) {
+        setNotice(`Sorted keys alphabetically for ${side === 0 ? "Original" : "Updated"}.`);
+      }
+    } catch {
+      setNotice(`${side === 0 ? "Original" : "Updated"} contains invalid JSON.`);
+    }
+  };
+  const minifySide = (side: 0 | 1) => {
+    try {
+      update(side, minifyJSON(inputs[side]));
+    } catch {
+      setNotice(`${side === 0 ? "Original" : "Updated"} contains invalid JSON.`);
+    }
+  };
+  const clearSide = (side: 0 | 1) => {
+    update(side, "");
+  };
+  const moveJSON = (next: boolean) => {
+    if (!jsonChanges.length) return;
+    setSelectedJSON((prev) =>
+      prev < 0
+        ? next
+          ? 0
+          : jsonChanges.length - 1
+        : (prev + (next ? 1 : -1) + jsonChanges.length) % jsonChanges.length,
+    );
+  };
+  const copyUnifiedDiff = async () => {
+    try {
+      const { createTwoFilesPatch } = await import("diff");
+      await copy(
+        createTwoFilesPatch(
+          "Original",
+          "Updated",
+          inputs[0],
+          inputs[1],
+          undefined,
+          undefined,
+          { context },
+        ),
+      );
+      setNotice("Copied unified diff patch to clipboard.");
+    } catch {
+      setNotice("Could not generate diff patch.");
+    }
+  };
+  const downloadPatch = async () => {
+    try {
+      const { createTwoFilesPatch } = await import("diff");
+      const patch = createTwoFilesPatch(
+        "Original",
+        "Updated",
+        inputs[0],
+        inputs[1],
+        undefined,
+        undefined,
+        { context },
+      );
+      const blob = new Blob([patch], { type: "text/x-diff;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `diff-${new Date().toISOString().slice(0, 10)}.patch`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setNotice("Downloaded .patch file.");
+    } catch {
+      setNotice("Could not generate patch file.");
+    }
+  };
+  const getTextStats = (text: string) => {
+    if (!text) return "0 lines · 0 words · 0 chars";
+    const lines = text.split("\n").length;
+    const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+    const chars = text.length;
+    return `${lines} lines · ${words} words · ${chars.toLocaleString()} chars`;
+  };
+  const handleUnescape = (side: 0 | 1) => {
+    const res = unescapeJSONString(inputs[side]);
+    if (res.wasEscaped) {
+      update(side, res.unescaped);
+      setNotice(`Unescaped JSON in ${side === 0 ? "Original" : "Updated"}.`);
+    } else {
+      setNotice("Input does not appear to be an escaped JSON string.");
+    }
+  };
+  const handleExtract = (side: 0 | 1) => {
+    const res = extractJSONFromText(inputs[side]);
+    if (res.found) {
+      update(side, res.extracted);
+      setNotice(`Extracted clean JSON from ${side === 0 ? "Original" : "Updated"}.`);
+    } else {
+      setNotice("No valid JSON payload found in text.");
+    }
+  };
+
+
+
   const validJSON =
     !json &&
     inputs.every((value) => {
@@ -237,6 +394,27 @@ export default function CompareApp({
   const canReview = currentJSON && jsonStatus.ready;
   const jsonChanges = canReview ? (jsonStatus.changes ?? []) : [];
   const selectedJSONChange = jsonChanges[selectedJSON];
+  const handleApplyChange = (change: Change) => {
+    try {
+      const next = applyChangeToJSON(inputs[0], change);
+      update(0, next);
+      setNotice(`Applied change at ${change.path} to Original.`);
+    } catch {
+      setNotice(`Could not apply change at ${change.path}.`);
+    }
+  };
+  const handleApplyAll = () => {
+    try {
+      let res = inputs[0];
+      for (const c of jsonChanges) {
+        res = applyChangeToJSON(res, c);
+      }
+      update(0, res);
+      setNotice(`Applied all ${jsonChanges.length} changes to Original.`);
+    } catch {
+      setNotice("Could not apply all changes to Original.");
+    }
+  };
   const comparisonBlocked =
     currentJSON && jsonStatus.error && !jsonStatus.errors?.some(Boolean);
   const inputFeedback = (index: number) => {
@@ -273,25 +451,6 @@ export default function CompareApp({
         : "Strict JSON syntax is valid",
     };
   };
-  const paste = async (side: 0 | 1) => {
-    try {
-      const text = await navigator.clipboard.readText();
-      if (new Blob([text]).size > 2_000_000) {
-        setNotice("Paste limit is 2 MB per input.");
-        return;
-      }
-      update(side, text);
-    } catch {
-      root.current
-        ?.querySelector<HTMLElement>(
-          `.cm-content[aria-label="${side ? "Updated" : "Original"}"]`,
-        )
-        ?.focus();
-      setNotice(
-        "Clipboard access is unavailable. Paste directly into the focused editor.",
-      );
-    }
-  };
   const jump = (next: boolean) => {
     if (mobile && effectiveMode !== "unified") {
       pendingJump.current = next;
@@ -309,7 +468,13 @@ export default function CompareApp({
     <div
       ref={root}
       data-sidebar={sidebarOpen}
+      data-zen={zenMode}
       onKeyDown={(event) => {
+        if (event.key === "Escape" && zenMode) {
+          event.preventDefault();
+          setZenMode(false);
+          return;
+        }
         if (event.key === "F7" && !event.defaultPrevented) {
           event.preventDefault();
           if (json) nav.current?.(!event.shiftKey);
@@ -342,37 +507,6 @@ export default function CompareApp({
         <main className="compare-main">
           <div className="compare-heading">
             <HomeIntroduction content={spec} />
-            <div className="compare-title font-code-sm text-code-sm">
-              <Button onClick={() => replace([inputs[1], inputs[0]])}>
-                <ArrowLeftRight size={14} aria-hidden="true" /> Swap
-              </Button>
-              <Menu label="More" name="More">
-                <div className="compare-menu">
-                  <Button onClick={() => replace(["", ""])}>Clear both</Button>
-
-                  {!json && (
-                    <Button
-                      onClick={async () => {
-                        const { createTwoFilesPatch } = await import("diff");
-                        await copy(
-                          createTwoFilesPatch(
-                            "Original",
-                            "Updated",
-                            inputs[0],
-                            inputs[1],
-                            undefined,
-                            undefined,
-                            { context },
-                          ),
-                        );
-                      }}
-                    >
-                      Copy unified diff
-                    </Button>
-                  )}
-                </div>
-              </Menu>
-            </div>
           </div>
           <div className="compare-tool-surface">
             <div className="compare-toolbar font-code-sm text-code-sm">
@@ -381,11 +515,7 @@ export default function CompareApp({
                   {mobile && (
                     <InputTabs active={effectiveMode} onChange={setMode} />
                   )}
-                  <Suspense
-                    fallback={
-                      <span role="status">Preparing JSON comparison…</span>
-                    }
-                  >
+                  <Suspense fallback={null}>
                     <JsonResult
                       a={inputs[0]}
                       b={inputs[1]}
@@ -397,52 +527,92 @@ export default function CompareApp({
                   </Suspense>
                   {!mobile && (
                     <Button
-                      className="json-sync-scroll"
+                      className="compare-sync-toggle"
                       state={syncScroll ? "selected" : "idle"}
                       aria-pressed={syncScroll}
                       title={
                         canReview
-                          ? "Keep corresponding JSON fields together while scrolling. Turn off to scroll independently."
+                          ? "Keep corresponding JSON fields aligned while scrolling. Click to scroll independently."
                           : "Scroll together by position until both inputs contain valid JSON."
                       }
                       onClick={() => setSyncScroll((value) => !value)}
                     >
                       {syncScroll ? (
-                        <Link2 size={14} aria-hidden="true" />
+                        <Link2 size={13} aria-hidden="true" />
                       ) : (
-                        <Unlink2 size={14} aria-hidden="true" />
+                        <Unlink2 size={13} aria-hidden="true" />
                       )}
-                      Sync scroll
+                      <span>Sync scroll</span>
                     </Button>
                   )}
+                  <Button
+                    className="compare-sort-both"
+                    onClick={sortBoth}
+                    title="Recursively sort all object keys alphabetically (A to Z) on both sides and format with 2 spaces"
+                  >
+                    <ArrowUpDown size={13} aria-hidden="true" />
+                    <span>Sort Keys (A→Z) & Format Both</span>
+                  </Button>
+                  <Button
+                    className="json-inspect-diffs"
+                    state={inspectorOpen ? "selected" : "idle"}
+                    aria-pressed={inspectorOpen}
+                    disabled={!canReview || !jsonChanges.length}
+                    title="Open Diff Inspector drawer to search, filter, and inspect differences"
+                    onClick={() => setInspectorOpen((v) => !v)}
+                  >
+                    <SlidersHorizontal size={13} aria-hidden="true" />
+                    <span>Inspect Diffs {jsonChanges.length > 0 ? `(${jsonChanges.length})` : ""}</span>
+                  </Button>
                 </>
               )}
-              <Button
-                className="compare-example"
-                onClick={() =>
-                  replace(
-                    json
-                      ? [
-                          JSON.stringify(
-                            { user: { id: 5, role: "admin" }, active: true },
-                            null,
-                            2,
-                          ),
-                          JSON.stringify(
-                            { active: true, user: { role: "editor", id: 5 } },
-                            null,
-                            2,
-                          ),
-                        ]
-                      : [
-                          "# Project plan\n\nReview the first draft.\n",
-                          " # Project plan\n\nReview the updated draft.\n",
-                        ],
-                  )
-                }
-              >
-                Try example
-              </Button>
+              {json && (
+                <div className="compare-toolbar-actions">
+                  <Button
+                    className="compare-example"
+                    onClick={() =>
+                      replace([
+                        JSON.stringify(
+                          { user: { id: 5, role: "admin" }, active: true },
+                          null,
+                          2,
+                        ),
+                        JSON.stringify(
+                          { active: true, user: { role: "editor", id: 5 } },
+                          null,
+                          2,
+                        ),
+                      ])
+                    }
+                    title="Load sample JSON comparison"
+                  >
+                    <Sparkles size={13} aria-hidden="true" />
+                    <span>Try example</span>
+                  </Button>
+                  <Button
+                    className="compare-clear-both"
+                    title="Clear both inputs"
+                    disabled={!inputs[0] && !inputs[1]}
+                    onClick={() => replace(["", ""])}
+                  >
+                    <Trash2 size={13} aria-hidden="true" />
+                    <span>Clear both</span>
+                  </Button>
+                  <Button
+                    className="compare-zen-toggle"
+                    state={zenMode ? "selected" : "idle"}
+                    title={zenMode ? "Exit Fullscreen (Esc)" : "Zen Fullscreen Mode"}
+                    onClick={() => setZenMode((v) => !v)}
+                  >
+                    {zenMode ? (
+                      <Minimize2 size={13} aria-hidden="true" />
+                    ) : (
+                      <Maximize2 size={13} aria-hidden="true" />
+                    )}
+                    <span>{zenMode ? "Exit Zen" : "Fullscreen"}</span>
+                  </Button>
+                </div>
+              )}
 
               {!json && (
                 <>
@@ -491,6 +661,28 @@ export default function CompareApp({
                   >
                     Next
                   </Button>
+                  <Button
+                    onClick={copyUnifiedDiff}
+                    title="Copy standard unified diff patch to clipboard"
+                  >
+                    <Copy size={14} aria-hidden="true" />
+                    Copy diff
+                  </Button>
+                  <Button
+                    onClick={downloadPatch}
+                    title="Download unified .patch file (for git apply)"
+                  >
+                    <Download size={14} aria-hidden="true" />
+                    Download .patch
+                  </Button>
+                  <Button
+                    state={focusDiff ? "selected" : "idle"}
+                    aria-pressed={focusDiff}
+                    title="Focus mode: collapse unchanged lines to highlight differences"
+                    onClick={() => setFocusDiff((v) => !v)}
+                  >
+                    Focus Diff
+                  </Button>
                   <Menu name="Options" label="Options">
                     <label>
                       <input
@@ -535,6 +727,37 @@ export default function CompareApp({
                       />
                     </label>
                   </Menu>
+                  <Button
+                    className="compare-example"
+                    onClick={() =>
+                      replace([
+                        "# Project plan\n\nReview the first draft.\n",
+                        " # Project plan\n\nReview the updated draft.\n",
+                      ])
+                    }
+                  >
+                    Try example
+                  </Button>
+                  <Button
+                    title="Clear both inputs"
+                    disabled={!inputs[0] && !inputs[1]}
+                    onClick={() => replace(["", ""])}
+                  >
+                    Clear both
+                  </Button>
+                  <Button
+                    className="compare-zen-toggle"
+                    state={zenMode ? "selected" : "idle"}
+                    title={zenMode ? "Exit Fullscreen (Esc)" : "Zen Fullscreen Mode"}
+                    onClick={() => setZenMode((v) => !v)}
+                  >
+                    {zenMode ? (
+                      <Minimize2 size={14} aria-hidden="true" />
+                    ) : (
+                      <Maximize2 size={14} aria-hidden="true" />
+                    )}
+                    {zenMode ? "Exit Zen" : "Fullscreen"}
+                  </Button>
                 </>
               )}
               {!json && validJSON && (
@@ -550,62 +773,158 @@ export default function CompareApp({
             </div>
             {json && (
               <div
-                className="json-context-bar font-code-sm text-code-sm"
-                aria-label="Current JSON change"
-                data-kind={selectedJSONChange?.type.toLowerCase()}
+                className="json-diff-bar font-code-sm text-code-sm"
+                data-state={
+                  jsonChanges.length > 0
+                    ? "changes"
+                    : canReview
+                      ? "match"
+                      : "empty"
+                }
               >
-                {selectedJSONChange ? (
+                {jsonChanges.length > 0 ? (
                   <>
-                    <span className="json-context-kind">
-                      {selectedJSONChange.type}
-                    </span>
-                    <code>{selectedJSONChange.path}</code>
-                    <span className="json-context-values">
-                      <span className="json-context-old">
-                        {selectedJSONChange.old === undefined
-                          ? "Not present in Original"
-                          : JSON.stringify(selectedJSONChange.old)?.slice(
-                              0,
-                              100,
-                            )}
+                    <div className="json-diff-bar-main">
+                      <span className="json-diff-badge">
+                        {jsonChanges.length} {jsonChanges.length === 1 ? "change" : "changes"}
                       </span>
-                      <span aria-hidden="true">→</span>
-                      <span className="json-context-new">
-                        {selectedJSONChange.next === undefined
-                          ? "Not present in Updated"
-                          : JSON.stringify(selectedJSONChange.next)?.slice(
-                              0,
-                              100,
-                            )}
+                      <span className="json-diff-counts">
+                        {(() => {
+                          const counts = ["Modified", "Added", "Removed"]
+                            .map((t) => {
+                              const c = jsonChanges.filter((ch) => ch.type === t).length;
+                              return c ? `${c} ${t.toLowerCase()}` : null;
+                            })
+                            .filter(Boolean);
+                          return counts.join(" · ");
+                        })()}
                       </span>
-                    </span>
-                    <Button
-                      aria-label={`Copy path ${selectedJSONChange.path}`}
-                      onClick={() => void copy(selectedJSONChange.path)}
-                    >
-                      <Copy size={13} />
-                    </Button>
+                      <span className="json-diff-divider" aria-hidden="true">|</span>
+                      <div className="json-diff-crumb">
+                        {selectedJSONChange ? (
+                          <>
+                            <span className={`diff-tag diff-tag-${selectedJSONChange.type.toLowerCase()}`}>
+                              {selectedJSONChange.type === "Added"
+                                ? "+ Added"
+                                : selectedJSONChange.type === "Removed"
+                                  ? "− Removed"
+                                  : "~ Modified"}
+                            </span>
+                            <code title={selectedJSONChange.path} className="json-diff-path">
+                              {selectedJSONChange.path}
+                            </code>
+                            <span className="json-diff-vals">
+                              <span className="diff-val-old" title={String(selectedJSONChange.old)}>
+                                {selectedJSONChange.old === undefined
+                                  ? "none"
+                                  : JSON.stringify(selectedJSONChange.old)?.slice(0, 45)}
+                              </span>
+                              <span className="diff-val-arrow" aria-hidden="true">→</span>
+                              <span className="diff-val-new" title={String(selectedJSONChange.next)}>
+                                {selectedJSONChange.next === undefined
+                                  ? "none"
+                                  : JSON.stringify(selectedJSONChange.next)?.slice(0, 45)}
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              className="diff-copy-path-btn"
+                              title={`Copy field path "${selectedJSONChange.path}"`}
+                              onClick={() => void copy(selectedJSONChange.path)}
+                            >
+                              <Copy size={12} aria-hidden="true" />
+                            </button>
+                          </>
+                        ) : (
+                          <span className="json-diff-hint">
+                            Select a change or click Next to navigate
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="json-diff-bar-nav">
+                      <label className="json-diff-select-wrapper">
+                        <span className="sr-only">Jump to change</span>
+                        <select
+                          className="json-diff-select"
+                          aria-label="Jump to change"
+                          value={selectedJSON >= 0 ? selectedJSON : -1}
+                          onChange={(e) => setSelectedJSON(Number(e.target.value))}
+                        >
+                          <option value={-1} disabled>
+                            Jump to changed field… ({jsonChanges.length})
+                          </option>
+                          {jsonChanges.map((c, i) => (
+                            <option key={i} value={i}>
+                              {i + 1}. {c.type === "Added" ? "+" : c.type === "Removed" ? "−" : "~"} {c.path}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <div className="json-diff-buttons">
+                        <Button
+                          className="json-diff-nav-btn"
+                          disabled={!jsonChanges.length}
+                          title="Previous change (Shift+F7)"
+                          onClick={() => moveJSON(false)}
+                        >
+                          <ChevronLeft size={13} aria-hidden="true" /> Prev
+                        </Button>
+                        <Button
+                          className="json-diff-nav-btn"
+                          disabled={!jsonChanges.length}
+                          title="Next change (F7)"
+                          onClick={() => moveJSON(true)}
+                        >
+                          Next <ChevronRight size={13} aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </div>
                   </>
+                ) : canReview ? (
+                  <div className="json-diff-empty-msg match">
+                    <CheckCircle2 size={15} aria-hidden="true" />
+                    <span>JSON values match identically · No structural differences</span>
+                  </div>
                 ) : (
-                  <span>
-                    {canReview && !jsonChanges.length
-                      ? "Object key order and formatting are ignored."
-                      : canReview
-                        ? "Changes are highlighted below · Next jumps to both locations."
-                        : "Edit either input · Differences update automatically when both contain valid JSON."}
-                  </span>
+                  <div className="json-diff-empty-msg">
+                    <span>Paste or drop JSON on both sides to compare · Differences highlight automatically</span>
+                  </div>
                 )}
               </div>
             )}
             {json && currentJSON && jsonStatus.error && (
               <div className="json-error" role="alert">
-                <strong>
-                  {jsonStatus.errors?.some(Boolean)
-                    ? "Fix JSON syntax"
-                    : "Comparison unavailable"}
-                </strong>
-                <p>{jsonStatus.error}</p>
-                <p>Both inputs are preserved.</p>
+                <div className="json-error-header">
+                  <AlertCircle size={15} aria-hidden="true" className="json-error-icon" />
+                  <strong>
+                    {jsonStatus.errors?.some(Boolean)
+                      ? "Fix JSON syntax"
+                      : "Comparison unavailable"}
+                  </strong>
+                </div>
+                {jsonStatus.errors?.map((err, i) => {
+                  if (!err) return null;
+                  const canFix = repairJSON(inputs[i]).fixed;
+                  return (
+                    <div key={i} className="json-error-item font-code-sm text-code-sm">
+                      <span className="json-error-side-label">{i === 0 ? "Original" : "Updated"}:</span>
+                      <span className="json-error-desc">{err}</span>
+                      {canFix && (
+                        <Button
+                          className="json-repair-btn"
+                          onClick={() => autoRepair(i as 0 | 1)}
+                          title="Automatically remove trailing commas, fix quotes, or unquoted keys"
+                        >
+                          <Wrench size={12} aria-hidden="true" />
+                          Auto-repair syntax
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
+                {!jsonStatus.errors?.some(Boolean) && <p>{jsonStatus.error}</p>}
               </div>
             )}
             <div className="compare-input-labels font-code-sm text-code-sm">
@@ -635,64 +954,99 @@ export default function CompareApp({
                       </span>{" "}
                       {label}
                     </strong>
-                    {json && <JSONInputStatus {...inputFeedback(index)} />}
-                    <span className="compare-character-count" hidden={json}>
-                      {inputs[index]
-                        ? `${inputs[index].length.toLocaleString()} characters`
-                        : "Paste text or drop a file"}
-                    </span>
+                    {json ? (
+                      <div className="compare-input-meta">
+                        <JSONInputStatus {...inputFeedback(index)} />
+                        {inputs[index].trim() && (
+                          <span className="compare-character-count">
+                            {inputs[index].split("\n").length} lines · {inputs[index].length.toLocaleString()} chars
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="compare-character-count">
+                        {inputs[index]
+                          ? getTextStats(inputs[index])
+                          : "Paste text or drop a file"}
+                      </span>
+                    )}
                   </div>
                   <div className="compare-input-actions">
-                    <input
-                      hidden
-                      ref={(element) => {
-                        fileInputs.current[index] = element;
-                      }}
-                      aria-label={`Import ${label}`}
-                      type="file"
-                      accept="text/*,.json,.md,.csv"
-                      onChange={(event) => {
-                        void importFile(
-                          event.target.files?.[0],
-                          index as 0 | 1,
-                        );
-                        event.target.value = "";
-                      }}
-                    />
-                    <Button
-                      aria-label={`Open file for ${label}`}
-                      onClick={() => fileInputs.current[index]?.click()}
-                    >
-                      <Upload size={13} aria-hidden="true" /> Import
-                    </Button>
-                    {json && (
-                      <Button
-                        aria-label={`Format ${label}`}
-                        onClick={() => {
-                          try {
-                            update(
-                              index as 0 | 1,
-                              JSON.stringify(
-                                JSON.parse(inputs[index]),
-                                null,
-                                2,
-                              ),
-                            );
-                          } catch {
-                            setNotice(`${label} contains invalid JSON.`);
-                          }
-                        }}
-                      >
-                        <AlignLeft size={13} aria-hidden="true" /> Format
-                      </Button>
+                    {inputs[index].trim() && (
+                      <>
+                        {json && (
+                          <>
+                            <Button
+                              aria-label={`Sort keys in ${label} alphabetically`}
+                              title="Sort object keys alphabetically (A to Z) recursively"
+                              onClick={() => formatSide(index as 0 | 1, true)}
+                            >
+                              <ArrowUpDown size={13} aria-hidden="true" /> Sort Keys (A→Z)
+                            </Button>
+                            <Button
+                              aria-label={
+                                inputs[index].includes("\n")
+                                  ? `Minify ${label}`
+                                  : `Format ${label}`
+                              }
+                              title={
+                                inputs[index].includes("\n")
+                                  ? "Minify into a single compact line"
+                                  : "Format with 2 spaces"
+                              }
+                              onClick={() =>
+                                inputs[index].includes("\n")
+                                  ? minifySide(index as 0 | 1)
+                                  : formatSide(index as 0 | 1, false)
+                              }
+                            >
+                              {inputs[index].includes("\n") ? (
+                                <Minimize2 size={13} aria-hidden="true" />
+                              ) : (
+                                <AlignLeft size={13} aria-hidden="true" />
+                              )}
+                              {inputs[index].includes("\n") ? "Minify" : "Format"}
+                            </Button>
+                            {inputs[index].includes('\\"') && (
+                              <Button
+                                className="compare-sanitize-btn"
+                                title="Unescape stringified JSON (removes backslashes and unwraps outer quotes)"
+                                onClick={() => handleUnescape(index as 0 | 1)}
+                              >
+                                <Sparkles size={13} aria-hidden="true" /> Unescape
+                              </Button>
+                            )}
+                            {!inputs[index].trim().startsWith("{") &&
+                              !inputs[index].trim().startsWith("[") &&
+                              (inputs[index].includes("{") ||
+                                inputs[index].includes("[")) && (
+                                <Button
+                                  className="compare-sanitize-btn"
+                                  title="Extract clean JSON from surrounding log or text"
+                                  onClick={() => handleExtract(index as 0 | 1)}
+                                >
+                                  <Sparkles size={13} aria-hidden="true" /> Extract JSON
+                                </Button>
+                              )}
+                          </>
+                        )}
+                        <Button
+                          aria-label={`Copy ${label}`}
+                          title="Copy to clipboard"
+                          onClick={() => void copy(inputs[index])}
+                        >
+                          <Copy size={13} aria-hidden="true" />
+                          <span className="compare-copy-label">Copy</span>
+                        </Button>
+                        <Button
+                          aria-label={`Clear ${label}`}
+                          title="Clear this input"
+                          onClick={() => clearSide(index as 0 | 1)}
+                        >
+                          <Trash2 size={13} aria-hidden="true" /> Clear
+                        </Button>
+                      </>
                     )}
-                    <Button
-                      aria-label={`Copy ${label}`}
-                      onClick={() => void copy(inputs[index])}
-                    >
-                      <Copy size={13} aria-hidden="true" />
-                      <span className="compare-copy-label">Copy</span>
-                    </Button>
                   </div>
                 </section>
               ))}
@@ -702,22 +1056,33 @@ export default function CompareApp({
               data-kind={json ? "json" : "text"}
             >
               {json ? (
-                <Suspense fallback={<p>Loading JSON comparison…</p>}>
-                  <JsonEditors
-                    a={inputs[0]}
-                    b={inputs[1]}
-                    onChange={update}
-                    mobile={mobile}
-                    active={effectiveMode === "updated" ? 1 : 0}
+                <>
+                  <Suspense fallback={<p>Loading JSON comparison…</p>}>
+                    <JsonEditors
+                      a={inputs[0]}
+                      b={inputs[1]}
+                      onChange={update}
+                      mobile={mobile}
+                      active={effectiveMode === "updated" ? 1 : 0}
+                      changes={jsonChanges}
+                      selected={selectedJSON}
+                      onSelect={setSelectedJSON}
+                      syncScroll={syncScroll}
+                      scrollPairs={
+                        canReview ? (jsonStatus.scrollPairs ?? []) : []
+                      }
+                    />
+                  </Suspense>
+                  <DiffInspectorDrawer
+                    open={inspectorOpen}
+                    onClose={() => setInspectorOpen(false)}
                     changes={jsonChanges}
                     selected={selectedJSON}
-                    onSelect={setSelectedJSON}
-                    syncScroll={syncScroll}
-                    scrollPairs={
-                      canReview ? (jsonStatus.scrollPairs ?? []) : []
-                    }
+                    onSelect={(idx) => setSelectedJSON(idx)}
+                    onApplyChange={handleApplyChange}
+                    onApplyAll={handleApplyAll}
                   />
-                </Suspense>
+                </>
               ) : (
                 <>
                   {normalized && (
@@ -738,6 +1103,7 @@ export default function CompareApp({
                         whitespace={whitespace}
                         context={context}
                         nav={nav}
+                        focusDiff={focusDiff}
                         onStatus={(n, p, active) => {
                           setTextReady(true);
                           setCount(n);
@@ -749,69 +1115,17 @@ export default function CompareApp({
                   </Suspense>
                 </>
               )}
-              {(json || effectiveMode !== "unified") && (
-                <div
-                  className="compare-empty-hints"
-                  aria-label="Input guidance"
-                >
-                  {["Original", "Updated"].map((label, index) => (
-                    <div
-                      className="compare-empty-cell"
-                      key={label}
-                      data-empty={!inputs[index]}
-                      data-active={
-                        !mobile ||
-                        effectiveMode === "unified" ||
-                        (effectiveMode === "updated" ? 1 : 0) === index
-                      }
-                    >
-                      <div>
-                        <Clipboard size={22} aria-hidden="true" />
-                        <p className="font-body-md text-body-md">
-                          Paste {label.toLowerCase()} {json ? "JSON" : "text"}
-                        </p>
-                        <p className="font-code-sm text-code-sm">
-                          or drop a {json ? ".json" : "plain-text"} file here
-                        </p>
-                        <div className="font-code-sm text-code-sm">
-                          <Button
-                            aria-label={`Paste ${label} from clipboard`}
-                            onClick={() => void paste(index as 0 | 1)}
-                          >
-                            Paste from clipboard
-                          </Button>
-                          <Button
-                            aria-label={`Open ${label} file`}
-                            onClick={() => fileInputs.current[index]?.click()}
-                          >
-                            Open file
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
             <div className="compare-editor-footer font-code-sm text-code-sm">
               <span className="compare-legend">
-                <span>− Removed</span>
-                <span>+ Added</span>
-                {json && <span>~ Modified</span>}
+                <span className="legend-item legend-removed">− Removed</span>
+                <span className="legend-item legend-added">+ Added</span>
+                {json && <span className="legend-item legend-modified">~ Modified</span>}
               </span>
-              <span>
-                {json
-                  ? "Key order and formatting ignored · Array order matters"
-                  : !textReady
-                    ? "Loading comparison editor"
-                    : approx
-                      ? "Approximate matching · Diff limit reached"
-                      : normalized
-                        ? "Normalized, read-only view"
-                        : "Exact comparison"}
-                {!json && " · Updates as you type"}
+              <span className="compare-footer-privacy">
+                <LockKeyhole size={11} aria-hidden="true" />
+                Client-side only · Nothing is uploaded or saved
               </span>
-              <span>F7 Next · Shift+F7 Previous</span>
             </div>
             {!json && inputs.some((value) => value.includes("\r")) && (
               <p>
@@ -826,10 +1140,6 @@ export default function CompareApp({
               {notice}
             </p>
           </div>
-          <p className="compare-privacy font-code-sm text-code-sm">
-            <LockKeyhole size={12} aria-hidden="true" /> Your inputs stay in
-            this tab. Nothing is saved.
-          </p>
           <details className="compare-guidance">
             <summary>About this comparison · privacy and limits</summary>
             <section className="compare-support text-secondary text-sm leading-relaxed">

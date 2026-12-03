@@ -172,9 +172,17 @@ function decode(value: unknown): unknown {
         )
     : value;
 }
-export function compareJSON(a: string, b: string) {
-  const left = JSON.parse(a),
+export function compareJSON(
+  a: string,
+  b: string,
+  options?: { ignoreDynamicKeys?: boolean },
+) {
+  let left = JSON.parse(a),
     right = JSON.parse(b);
+  if (options?.ignoreDynamicKeys) {
+    left = filterDynamicKeys(left);
+    right = filterDynamicKeys(right);
+  }
   // Bound library array-LCS work before comparison; traversal validates size only.
   const stack = [
     { value: left, depth: 0 },
@@ -193,8 +201,10 @@ export function compareJSON(a: string, b: string) {
       for (const child of Object.values(value))
         stack.push({ value: child, depth: depth + 1 });
   }
-  const encodedLeft = encode(a),
-    encodedRight = encode(b);
+  const strLeft = options?.ignoreDynamicKeys ? JSON.stringify(left) : a;
+  const strRight = options?.ignoreDynamicKeys ? JSON.stringify(right) : b;
+  const encodedLeft = encode(strLeft),
+    encodedRight = encode(strRight);
   const delta = engine.diff(encodedLeft, encodedRight);
   return {
     left,
@@ -216,3 +226,274 @@ export function jsonError(text: string): string | undefined {
     return `${message} (line ${lines.length}, column ${lines.at(-1)!.length + 1})`;
   }
 }
+
+export function sortJSON(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(sortJSON);
+  }
+  if (value !== null && typeof value === "object") {
+    const keys = Object.keys(value as Record<string, unknown>).sort((a, b) =>
+      a.localeCompare(b),
+    );
+    const sorted: Record<string, unknown> = {};
+    for (const key of keys) {
+      sorted[key] = sortJSON((value as Record<string, unknown>)[key]);
+    }
+    return sorted;
+  }
+  return value;
+}
+
+export function formatJSON(
+  text: string,
+  sortKeys = false,
+  indent = 2,
+): string {
+  const parsed = JSON.parse(text);
+  const data = sortKeys ? sortJSON(parsed) : parsed;
+  return JSON.stringify(data, null, indent);
+}
+
+export function minifyJSON(text: string): string {
+  return JSON.stringify(JSON.parse(text));
+}
+
+export function repairJSON(text: string): {
+  repaired: string;
+  fixed: boolean;
+  error?: string;
+} {
+  try {
+    const parsed = JSON.parse(text);
+    return { repaired: JSON.stringify(parsed, null, 2), fixed: false };
+  } catch (initialError) {
+    let candidate = text;
+    // 1. Remove comments
+    candidate = candidate.replace(/\/\*[\s\S]*?\*\/|([^:]|^)\/\/.*$/gm, "$1");
+    // 2. Replace single-quoted strings
+    candidate = candidate.replace(
+      /'((?:\\.|[^'])*)'/g,
+      (_match, content) => `"${content.replace(/"/g, '\\"')}"`,
+    );
+    // 3. Quote unquoted object keys
+    candidate = candidate.replace(
+      /([{,]\s*)([A-Za-z0-9_$]+)(\s*:)/g,
+      '$1"$2"$3',
+    );
+    // 4. Remove trailing commas before } or ]
+    candidate = candidate.replace(/,(\s*[}\]])/g, "$1");
+
+    try {
+      const parsed = JSON.parse(candidate);
+      return { repaired: JSON.stringify(parsed, null, 2), fixed: true };
+    } catch {
+      return {
+        repaired: text,
+        fixed: false,
+        error: (initialError as Error).message,
+      };
+    }
+  }
+}
+
+export function unescapeJSONString(text: string): {
+  unescaped: string;
+  wasEscaped: boolean;
+} {
+  const trimmed = text.trim();
+  if (!trimmed) return { unescaped: text, wasEscaped: false };
+
+  // Case 1: Outer-quoted string containing JSON (e.g. "{\"name\":\"test\"}")
+  if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    try {
+      const unwrapped = JSON.parse(trimmed);
+      if (typeof unwrapped === "string") {
+        const parsedInner = JSON.parse(unwrapped);
+        return {
+          unescaped: JSON.stringify(parsedInner, null, 2),
+          wasEscaped: true,
+        };
+      }
+    } catch {
+      // Continue to next check
+    }
+  }
+
+  // Case 2: Contains escaped quotes \"
+  if (trimmed.includes('\\"')) {
+    try {
+      const unescaped = trimmed.replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+      const parsed = JSON.parse(unescaped);
+      return {
+        unescaped: JSON.stringify(parsed, null, 2),
+        wasEscaped: true,
+      };
+    } catch {
+      // Continue
+    }
+  }
+
+  return { unescaped: text, wasEscaped: false };
+}
+
+export function extractJSONFromText(text: string): {
+  extracted: string;
+  found: boolean;
+} {
+  const trimmed = text.trim();
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (ch === "{" || ch === "[") {
+      const open = ch;
+      const close = ch === "{" ? "}" : "]";
+      let depth = 0;
+      let inString = false;
+      let escape = false;
+
+      for (let j = i; j < trimmed.length; j++) {
+        const c = trimmed[j];
+        if (inString) {
+          if (escape) {
+            escape = false;
+          } else if (c === "\\") {
+            escape = true;
+          } else if (c === '"') {
+            inString = false;
+          }
+        } else {
+          if (c === '"') {
+            inString = true;
+          } else if (c === open) {
+            depth++;
+          } else if (c === close) {
+            depth--;
+            if (depth === 0) {
+              const candidate = trimmed.slice(i, j + 1);
+              try {
+                const parsed = JSON.parse(candidate);
+                if (typeof parsed === "object" && parsed !== null) {
+                  return {
+                    extracted: JSON.stringify(parsed, null, 2),
+                    found: true,
+                  };
+                }
+              } catch {
+                // Keep searching
+              }
+              break;
+            }
+          }
+        }
+      }
+    }
+  }
+  return { extracted: text, found: false };
+}
+
+export const DEFAULT_NOISE_KEYS = new Set([
+  "id",
+  "_id",
+  "uuid",
+  "guid",
+  "timestamp",
+  "createdat",
+  "updatedat",
+  "created_at",
+  "updated_at",
+  "traceid",
+  "trace_id",
+  "spanid",
+  "span_id",
+  "requestid",
+  "request_id",
+]);
+
+export function filterDynamicKeys(
+  value: unknown,
+  customKeys?: string[],
+): unknown {
+  const filterSet = customKeys
+    ? new Set(customKeys.map((k) => k.toLowerCase()))
+    : DEFAULT_NOISE_KEYS;
+
+  if (Array.isArray(value)) {
+    return value.map((item) => filterDynamicKeys(item, customKeys));
+  }
+  if (value !== null && typeof value === "object") {
+    const filtered: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (!filterSet.has(k.toLowerCase())) {
+        filtered[k] = filterDynamicKeys(v, customKeys);
+      }
+    }
+    return filtered;
+  }
+  return value;
+}
+
+export function generateMarkdownDiffTable(changes: Change[]): string {
+  if (!changes.length) {
+    return "### Diff Summary\n\nNo differences found between Original and Updated.";
+  }
+  const rows = [
+    "### JSON Diff Summary",
+    "",
+    "| Path | Type | Original | Updated |",
+    "| :--- | :--- | :--- | :--- |",
+  ];
+  for (const c of changes) {
+    const oldStr =
+      c.old === undefined
+        ? "—"
+        : "`" +
+          JSON.stringify(c.old)
+            .replace(/\|/g, "\\|")
+            .slice(0, 80) +
+          "`";
+    const nextStr =
+      c.next === undefined
+        ? "—"
+        : "`" +
+          JSON.stringify(c.next)
+            .replace(/\|/g, "\\|")
+            .slice(0, 80) +
+          "`";
+    rows.push(`| \`${c.path}\` | **${c.type}** | ${oldStr} | ${nextStr} |`);
+  }
+  return rows.join("\n");
+}
+
+export function applyChangeToJSON(sourceText: string, change: Change): string {
+  const root = JSON.parse(sourceText);
+  const segments = change.segments;
+  if (!segments.length) {
+    if (change.type === "Modified" || change.type === "Added") {
+      return JSON.stringify(change.next, null, 2);
+    }
+    return sourceText;
+  }
+
+  let curr: any = root;
+  for (let i = 0; i < segments.length - 1; i++) {
+    const seg = segments[i];
+    if (curr[seg] === undefined || curr[seg] === null) {
+      curr[seg] = typeof segments[i + 1] === "number" ? [] : {};
+    }
+    curr = curr[seg];
+  }
+
+  const lastKey = segments[segments.length - 1];
+  if (change.type === "Removed") {
+    if (Array.isArray(curr) && typeof lastKey === "number") {
+      curr.splice(lastKey, 1);
+    } else if (typeof curr === "object" && curr !== null) {
+      delete curr[lastKey];
+    }
+  } else {
+    curr[lastKey] = change.next;
+  }
+
+  return JSON.stringify(root, null, 2);
+}
+
+

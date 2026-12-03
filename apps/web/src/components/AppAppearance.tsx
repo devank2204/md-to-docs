@@ -84,7 +84,7 @@ export function AppAppearance() {
               data-mode={mode.value}
               aria-hidden="true"
             />
-            {mode.label}
+            <span className="app-appearance-label">{mode.label}</span>
             {active.value === mode.value && (
               <Check size={14} aria-hidden="true" />
             )}
