@@ -134,6 +134,12 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
           wrap="soft"
           placeholder="Type or paste Markdown here..."
         />
+        {pasteUndo && markdown === pasteUndo.after && (
+          <div className="absolute bottom-2 left-2 right-2 px-3 py-2 text-xs flex items-center justify-between rounded border border-outline-variant bg-surface" role="status">
+            <span>Pasted a {pasteUndo.rows} × {pasteUndo.columns} table</span>
+            <button type="button" className="underline" onClick={undoPaste}>Undo</button>
+          </div>
+        )}
       </div>
     </div>
   );
