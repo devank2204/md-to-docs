@@ -1,3 +1,15 @@
+## Shareable documents implementation · Task 04 · 2026-12-18
+
+Implemented primary navigation cleanup:
+- Removed JSON Compare from `WorkspaceSidebar`.
+- Removed JSON Compare from shared `ToolsLinks`, covering the site footer, mobile Tools menu and empty-state logo menu.
+- Removed JSON Compare from the Markdown-to-HTML related-tools recommendations.
+- Kept Text Compare in the primary navigation because Markdown revision comparison is adjacent to the core workflow.
+- Kept `/json-compare/`, its route metadata, and the dedicated Text/JSON switcher on comparison pages unchanged.
+- Updated browser assertions to expect JSON Compare absent from the footer and primary sidebar.
+
+Verification: **not run here**. Run the sidebar/navigation and SEO tests together with the existing JSON comparison browser tests. Confirm the standalone JSON route still loads and its workflow remains functional. No route deletion, redirect, or JSON comparison code change.
+
 ## Shareable documents implementation · Task 03 · 2026-12-18
 
 Implemented first-case Magic Paste:
