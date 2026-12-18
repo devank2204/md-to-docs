@@ -1,0 +1,229 @@
+# Implementation Plan: Shareable Documents
+
+**Status:** Planned, not implemented  
+**Scope authority:** [Shareable Documents Product Scope](15_SHAREABLE_DOCUMENTS_SCOPE.md)  
+**Working branch:** `docs/shareable-document-scope`  
+**Execution rule:** One task at a time. Finish, test, review and record one task before starting the next.
+
+## Product guardrails
+
+1. Keep local Markdown conversion usable without login.
+2. Build for developers and technical PMs who need to hand Markdown documents to other people.
+3. A public link is read-only in Level 1. Recipients can read, copy, download and remix into a separate document.
+4. Do not build comments, original-document editing, real-time collaboration or a notification centre in Level 1.
+5. Preserve the existing cream/dark/black appearance, typography, preview and mobile workflow.
+6. Reuse the compiler, renderers, table clipboard utilities, comparison engine and existing version history before adding dependencies.
+7. No task is complete until the relevant test and failure path are checked. Do not claim tests ran when they did not.
+
+## Repository facts that affect the order
+
+- Local documents and snapshots are persisted by Zustand through `deviceStorage` to browser `localStorage`.
+- The default `documentCapacity` is 5. Creation and duplication open a capacity decision once the count is reached. "Open anyway" raises the persisted capacity, so this is a soft gate rather than a hard five-document limit.
+- `deviceStorage.setItem` catches storage exceptions and calls `report(false)`. This lets editing continue, but Zustand's persistence caller is not told that the write failed.
+- `deviceStorageHealth` exposes a subscription and snapshot API. Audit its consumers before creating another status mechanism.
+- The current editor is a controlled textarea. `packages/renderers/src/tableClipboard.ts` already parses HTML table elements and serializes Markdown tables. The current paste handler places plain text into the editor; smart-paste detection is not present in that handler.
+- `SupportDialog` currently copies a feedback draft to the clipboard. It does not submit feedback to a server.
+- JSON Compare is a separate route. Keep its URL stable while reducing its prominence in the primary product experience.
+
+## Execution order
+
+Each numbered task is a separate small change. Do not combine adjacent tasks merely because they are related.
+
+### Task 01 — Make local-save failures visible
+
+**Status:** Ready; first implementation task  
+**Why first:** Removing the five-document gate before making storage failures visible can create documents that exist in memory but are not persisted. The user needs to know when local saving has stopped working.
+
+**Allowed scope:**
+- Audit existing `deviceStorageHealth` consumers.
+- Reuse the current health signal; do not add a storage library.
+- Add a compact, accessible, non-blocking save status in an existing appropriate workspace location.
+- Show a warning only when persistence has actually failed. Do not claim a successful save when the browser write failed.
+- Provide a clear recovery instruction such as freeing browser storage and retrying. Do not automatically evict documents or clear data.
+- Clear the warning after a subsequent successful write.
+
+**Acceptance checks:**
+- Normal writes do not show a warning.
+- Simulated `QuotaExceededError` and storage-disabled/security failures show the warning.
+- Editing remains available while storage is unavailable.
+- Existing documents and current in-memory text are not silently removed.
+- A successful retry clears the warning.
+- Keyboard and mobile layouts remain usable; protected identity and typography remain unchanged.
+
+**Likely files:** `apps/web/src/utils/deviceStorage.ts`, the existing workspace/header status location, and focused tests. Confirm actual consumers before choosing the UI location.
+
+**Out of scope:** Changing capacity, moving to IndexedDB, cloud save, sign-in, or redesigning the workspace.
+
+### Task 02 — Remove the arbitrary local document-count gate
+
+**Status:** Blocked on Task 01
+
+**Allowed scope:**
+- Remove the initial five-document prompt from normal create/import/duplicate flows.
+- Remove capacity-only UI that is no longer needed.
+- Preserve all existing local documents and snapshots during hydration/migration.
+- Let actual browser persistence/storage availability be the constraint.
+- Never silently evict documents. Keep explicit delete/recovery behavior safe.
+- Retain safeguards for failed storage writes from Task 01.
+
+**Acceptance checks:**
+- Create, import and duplicate more than five documents without a count prompt.
+- Switch between them and verify the correct current content.
+- Reload and verify all documents that were successfully persisted.
+- Simulated quota failure produces the Task 01 warning; no silent success state.
+- No document is automatically removed or truncated.
+- Existing users with persisted `documentCapacity` values migrate without losing data.
+
+**Out of scope:** Unlimited cloud storage. Local browser quotas remain finite.
+
+### Task 03 — Magic Paste, first supported cases
+
+**Status:** Planned
+
+**Allowed scope:**
+- Detect an HTML table in the user-initiated paste event.
+- Reuse existing table parsing/serialization code to convert it to GFM Markdown.
+- Detect unambiguous TSV plain text as a table.
+- Show a small reversible inline confirmation: "Pasted a 6 × 4 table · Undo".
+- Leave ordinary text/Markdown paste unchanged.
+- Preserve cursor, selection and native undo behavior.
+
+**Acceptance checks:**
+- Google Sheets/Excel-style HTML table paste becomes a Markdown table.
+- TSV rows/cells, including empty cells, remain correct.
+- Plain prose and Markdown paste unchanged.
+- Large/malformed input is bounded and does not freeze the editor.
+- Pasted values are treated as text; no pasted HTML is executed.
+
+**Later within Magic Paste:** CSV with quoted commas, embedded newlines and delimiter detection. Consider Papa Parse only if existing code cannot safely meet the tested cases. Do not add it pre-emptively.
+
+### Task 04 — Narrow the product navigation around Markdown documents
+
+**Status:** Planned
+
+**Allowed scope:**
+- Remove JSON utilities from primary sidebar/tool recommendations and generic onboarding surfaces.
+- Keep existing JSON Compare URL and page functional.
+- Do not redirect, delete or change its canonical URL in this task.
+- Keep JSON comparison code available for a future evidence-based Markdown workflow integration.
+- Review whether Text Compare belongs in the same navigation cleanup before changing it.
+
+**Acceptance checks:**
+- Existing JSON Compare URL loads and works.
+- No broken internal links or accidental route changes.
+- Core Markdown-to-document workflow is more prominent without adding a new visual system.
+
+### Task 05 — Cloud storage and Google identity contract
+
+**Status:** Planned
+
+**Allowed scope:**
+- Confirm the provider using current free-tier quotas and a small technical spike. Cloudflare Workers + D1 + R2 is the leading candidate, not a permanently locked choice.
+- Define user, document, version, quota and deletion schema.
+- Implement Google sign-in only when a user chooses cloud save/share.
+- Keep anonymous local conversion and public reading available.
+- Enforce per-account byte quotas and per-document size limits server-side.
+
+**Acceptance checks:**
+- Google identity maps to one stable owner ID.
+- No document content is sent to analytics.
+- No cloud save is reported unless the database/object write succeeds.
+- Account data can be exported/deleted according to the disclosed policy.
+- Quota and auth failure leave the local draft intact.
+
+### Task 06 — Save private cloud documents
+
+**Status:** Planned
+
+**Allowed scope:** Save/load/delete private documents, basic list, explicit save state and quota display. Do not add teams, comments or a broad settings page.
+
+**Acceptance checks:** Auth required; owner-only access; correct save/load after a second device/browser; deletion behavior verified; storage quota enforced.
+
+### Task 07 — Public read-only share links
+
+**Status:** Planned
+
+**Allowed scope:** Immutable published Markdown snapshot, high-entropy opaque token, safe public viewer, heading navigation, copy, supported downloads, and `noindex` default.
+
+**Acceptance checks:** Recipient reads without login; unpublished/private content is never exposed; link token is not enumerable; unsafe HTML is neutralized; revision shown is the one actually published.
+
+### Task 08 — Expiry, revoke and owner link management
+
+**Status:** Planned
+
+**Allowed scope:** 7/30/90-day expiry, default 30 days; extend without URL change; revoke immediately; useful expired/revoked page; simple owner list.
+
+**Acceptance checks:** Expiry/revocation enforced on every read, including cache behavior; link expiry does not delete the private source document; only owner can extend or revoke.
+
+### Task 09 — Remix a shared document
+
+**Status:** Planned
+
+**Allowed scope:** Copy published Markdown into a new local document. Prompt for login only when the recipient chooses to save the remix to cloud.
+
+**Acceptance checks:** Original is unchanged; source attribution can be retained; Markdown remains editable; failed remix does not overwrite current work.
+
+### Task 10 — Help and real feedback submission
+
+**Status:** Planned
+
+**Allowed scope:**
+- Small floating Help entry point on desktop; move it to an existing accessible mobile surface where floating would obstruct editing.
+- Short guides for paste, export, sharing/expiry, remix and version history.
+- Feedback categories: bug, confusing workflow, idea; optional reply email.
+- Early engineering-team microcopy: "Send feedback to Devank. Please keep it constructive. Devank does have a revoke-access button."
+- Real protected submission endpoint with rate limits; truthful success only after server acceptance.
+
+**Acceptance checks:** Feedback is delivered to the intended private destination; no document content is attached by default; input size, spam and abuse are controlled; keyboard/mobile access works.
+
+### Task 11 — Performance and dark-selection fixes
+
+**Status:** Planned; can be run as a separate bounded track before cloud work
+
+**Allowed scope:** Capture production-like baseline first; fix the reported black/low-contrast source selection using semantic tokens; inspect and optimize one measured performance bottleneck per follow-up task.
+
+**Acceptance checks:** Before/after trace on the same document/browser/device; typing stays correct; native copy works; selection/search/correspondence highlights remain distinguishable; reduced motion is respected.
+
+### Task 12 — Motion polish
+
+**Status:** Deferred
+
+Test a short pixel-dissolve only after a confirmed successful delete. It is not a loading indicator. Provide Undo where possible, respect reduced motion, keep the animation local and do not add a dependency for one effect.
+
+## Phase 2 — Review
+
+Start only after Level 1 usage shows that readers need feedback attached to specific passages.
+
+- Authenticated comments anchored to a published revision and text range.
+- Owner replies, resolve/delete.
+- Simple in-app notification count/list.
+- Email alerts only if users request them.
+- Optional custom vanity URLs after opaque links are stable.
+
+No direct editing of the original document.
+
+## Phase 3 — Controlled collaboration
+
+Start only after review usage demonstrates demand.
+
+- Suggested passage replacements.
+- Owner accepts/rejects suggestions.
+- Accepted changes create a new version.
+- Reuse the existing diff/reconciliation machinery where possible.
+- Team workflows only after individual ownership and sharing are reliable.
+
+Real-time collaborative editing remains a separate product decision.
+
+## Working protocol
+
+For every task:
+1. State one user outcome and one falsifiable hypothesis.
+2. Identify the exact files to touch and the behaviors to preserve.
+3. Add/fix focused tests.
+4. Implement only that task.
+5. Run the focused tests, then relevant build/lint/browser checks.
+6. Inspect the actual rendered behavior where UI changed.
+7. Record baseline, change, evidence, failures and disposition in `docs/WORKSTATE.md`.
+8. Stop. Do not begin the next task until the current one is reviewed.
+
+No deployment, merge, broad refactor or Phase 2/3 work is implied by this plan.
