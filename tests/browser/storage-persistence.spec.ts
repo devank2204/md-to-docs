@@ -13,17 +13,17 @@ test("workspace warns when local persistence fails and clears after a successful
   });
 
   await page.goto("/");
-  await page.locator('textarea[aria-label="Markdown text"]').fill("# Unsaved draft");
+  await page.locator("textarea").first().fill("# Unsaved draft");
 
   const warning = page.getByRole("status").filter({ hasText: "Changes aren’t being saved on this device." });
   await expect(warning).toBeVisible();
-  await expect(page.locator('textarea[aria-label="Markdown text"]')).toHaveValue("# Unsaved draft");
+  await expect(page.locator("textarea").first()).toHaveValue("# Unsaved draft");
 
   await page.evaluate(() => {
     (window as typeof window & { __blockStorageWrites?: boolean }).__blockStorageWrites = false;
   });
-  await page.locator('textarea[aria-label="Markdown text"]').fill("# Saved after retry");
+  await page.locator("textarea").first().fill("# Saved after retry");
 
   await expect(warning).toHaveCount(0);
-  await expect(page.locator('textarea[aria-label="Markdown text"]')).toHaveValue("# Saved after retry");
+  await expect(page.locator("textarea").first()).toHaveValue("# Saved after retry");
 });
