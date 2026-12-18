@@ -1,3 +1,14 @@
+## Shareable documents implementation · Task 02 · 2026-12-18
+
+Implemented the local document-count gate removal:
+- Removed the count guard from `createDocument`.
+- Removed the count guard from `duplicateDocument`.
+- Removed the `CapacityDecision` import and mounted dialog from `App.tsx`.
+- Left persisted `documentCapacity` and legacy pending-capacity actions in the Zustand state shape for backward compatibility. They are no longer used by normal create/duplicate flows; a later cleanup can remove them after migration/usage audit.
+- Added `tests/browser/document-capacity.spec.ts` to create seven documents and duplicate an eighth, checking that no capacity dialog appears.
+
+Verification: **not run here**. User requested batching early verification, so Task 01 and Task 02 browser tests/build will be run together by the user. Task 02 is implemented, not verified. No automatic document deletion or truncation was added.
+
 ## Shareable documents implementation · Task 01 · 2026-12-18
 
 Implemented the first bounded task on `docs/shareable-document-scope`:
