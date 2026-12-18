@@ -28,7 +28,6 @@ const RELATED_ROUTES: Record<string, { href: string; label: string }[]> = {
   '/markdown-to-html': [
     { href: '/markdown-to-rich-text/', label: 'Markdown to Rich Text' },
     { href: '/markdown-to-pdf/', label: 'Markdown to PDF' },
-    { href: '/json-compare/', label: 'JSON Compare' },
   ],
   '/markdown-to-rich-text': [
     { href: '/markdown-to-google-docs/', label: 'Markdown to Google Docs' },
