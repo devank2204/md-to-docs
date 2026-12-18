@@ -1,3 +1,37 @@
+## Shareable documents implementation · Task 04 · 2026-12-18
+
+Implemented primary navigation cleanup:
+- Removed JSON Compare from `WorkspaceSidebar`.
+- Removed JSON Compare from shared `ToolsLinks`, covering the site footer, mobile Tools menu and empty-state logo menu.
+- Removed JSON Compare from Markdown-to-HTML related-tool recommendations.
+- Kept Text Compare visible.
+- Kept `/json-compare/`, route metadata and the dedicated comparison-page switcher unchanged.
+- Updated navigation regression assertions.
+
+Verification: **not run here**. Batch verification still needs the navigation/SEO checks and existing JSON comparison browser tests. No route deletion, redirect or JSON comparison engine change.
+
+## Shareable documents implementation · Task 03 · 2026-12-18
+
+Implemented first-case Magic Paste:
+- Added bounded HTML-table and TSV detection to `packages/renderers/src/tableClipboard.ts`.
+- HTML is parsed in an inert DOMParser document; only extracted cell text enters Markdown.
+- Integrated conversion into desktop and mobile editor paste handlers with a compact confirmation and custom Undo.
+- Added unit coverage for TSV, empty cells, ordinary prose, inconsistent columns and oversized input.
+
+Limits: 100 KB input, 100 rows and 30 columns. CSV with quoted delimiters/newlines is deferred. Browser/build verification was not run here; cursor/selection, native undo and mobile clipboard behavior remain pending.
+
+## Shareable documents implementation · Task 02 · 2026-12-18
+
+Removed count guards from normal create and duplicate flows and unmounted the capacity decision dialog. Kept legacy persisted capacity fields/actions for backward compatibility pending a usage/migration audit. Added `tests/browser/document-capacity.spec.ts` for creating seven documents and duplicating an eighth.
+
+Verification: **not run here**. User requested batching early verification. Task 01/02 browser tests and build remain pending. No automatic document deletion or truncation was added.
+
+## Shareable documents implementation · Task 01 · 2026-12-18
+
+Added `StorageStatus`, subscribing to the existing `deviceStorageHealth` signal, and mounted the warning only in the editor workspace. A failed browser write warns that the in-memory draft may be lost on refresh/close; it recommends exporting Markdown, freeing browser storage and retrying with a small edit. A successful subsequent write clears the warning. Added `tests/browser/storage-persistence.spec.ts`.
+
+Verification: **not run here**. Focused Playwright test and `pnpm --filter web build` remain required. No deployment or merge performed.
+
 ## Shareable documents implementation · Task 05 contract · 2026-12-18
 
 Drafted [Cloud Storage and Google Identity Contract](17_CLOUD_STORAGE_IDENTITY_CONTRACT.md):
