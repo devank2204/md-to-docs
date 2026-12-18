@@ -292,7 +292,6 @@ export const useStore = create<AppState>()(
         const title = customTitle?.trim() || extractDocumentTitle(initialMarkdown);
         const newDoc = createDocumentItem(initialMarkdown, title, get().destination);
 
-        if(get().documents.length>=get().documentCapacity){set({pendingDocument:newDoc});return ''}
         set((state) => {
           // Sync current active doc first
           const syncedDocs = state.documents.map((d) =>
@@ -358,7 +357,6 @@ export const useStore = create<AppState>()(
             ...target,
             content: target.id === state.activeDocumentId ? state.markdown : target.content,
           });
-          if(state.documents.length>=state.documentCapacity)return {pendingDocument:clone};
           createdId = clone.id;
 
           const syncedDocs = state.documents.map((d) =>
