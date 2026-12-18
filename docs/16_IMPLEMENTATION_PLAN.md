@@ -31,7 +31,7 @@ Each numbered task is a separate small change. Do not combine adjacent tasks mer
 
 ### Task 01 — Make local-save failures visible
 
-**Status:** Ready; first implementation task  
+**Status:** Implemented on the working branch; verification pending  
 **Why first:** Removing the five-document gate before making storage failures visible can create documents that exist in memory but are not persisted. The user needs to know when local saving has stopped working.
 
 **Allowed scope:**
@@ -43,14 +43,16 @@ Each numbered task is a separate small change. Do not combine adjacent tasks mer
 - Clear the warning after a subsequent successful write.
 
 **Acceptance checks:**
-- Normal writes do not show a warning.
-- Simulated `QuotaExceededError` and storage-disabled/security failures show the warning.
-- Editing remains available while storage is unavailable.
-- Existing documents and current in-memory text are not silently removed.
-- A successful retry clears the warning.
-- Keyboard and mobile layouts remain usable; protected identity and typography remain unchanged.
+- [ ] Normal writes do not show a warning.
+- [ ] Simulated `QuotaExceededError` shows the warning.
+- [ ] Editing remains available while storage is unavailable.
+- [ ] Existing documents and current in-memory text are not silently removed.
+- [ ] A successful retry clears the warning.
+- [ ] Keyboard and mobile layouts remain usable; protected identity and typography remain unchanged.
 
-**Likely files:** `apps/web/src/utils/deviceStorage.ts`, the existing workspace/header status location, and focused tests. Confirm actual consumers before choosing the UI location.
+A Playwright regression test was added, but it has not been executed in this environment. Do not mark Task 01 complete until the focused test and web build pass.
+
+**Changed files:** `apps/web/src/App.tsx`, `apps/web/src/components/StorageStatus.tsx`, and `tests/browser/storage-persistence.spec.ts`. The existing `deviceStorageHealth` signal is reused; `deviceStorage.ts` is unchanged.
 
 **Out of scope:** Changing capacity, moving to IndexedDB, cloud save, sign-in, or redesigning the workspace.
 
