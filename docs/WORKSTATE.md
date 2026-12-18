@@ -1,3 +1,14 @@
+## Shareable documents implementation · Task 01 · 2026-12-18
+
+Implemented the first bounded task on `docs/shareable-document-scope`:
+- Added `StorageStatus`, subscribing to the existing `deviceStorageHealth` signal.
+- Mounted the warning only while the editor workspace is active.
+- When browser persistence fails, the user is told the in-memory draft remains open but may be lost on refresh/close. The message recommends exporting Markdown, freeing browser storage and making a small edit to retry. No documents are evicted.
+- A subsequent successful `localStorage.setItem` clears the warning through the existing health signal.
+- Added `tests/browser/storage-persistence.spec.ts` covering simulated quota failure, continued editing and successful retry.
+
+Verification status: **not run in this environment**. The focused Playwright test and `pnpm --filter web build` remain required. Task 01 is implemented but not complete until those checks pass. No deployment, merge or Phase 2/3 work performed.
+
 # Current workstate
 
 ## SEO & AI Search (GEO) Iteration 2 & UI Sanity · 2026-11-27
