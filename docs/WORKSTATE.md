@@ -1,3 +1,16 @@
+## Shareable documents implementation · Task 03 · 2026-12-18
+
+Implemented first-case Magic Paste:
+- `packages/renderers/src/tableClipboard.ts`: added bounded detection for HTML tables and consistent TSV. HTML is parsed using an inert `DOMParser` document; only extracted cell text is serialized into GFM Markdown.
+- `apps/web/src/components/DocumentEditor.tsx` and `MobileWorkspace.tsx`: intercept high-confidence table paste, insert Markdown at the current selection, and show a small "Pasted a R × C table · Undo" confirmation. Ordinary paste continues through the native path.
+- `packages/validation/tests/table-clipboard.test.ts`: added TSV/empty-cell, prose, inconsistent-column and oversized-input cases.
+
+Limits and verification:
+- Input is capped at 100 KB, 100 rows and 30 columns.
+- CSV with quoted delimiters/newlines is intentionally deferred; no parser dependency added.
+- Browser tests/build were not run here. HTML clipboard behavior, cursor/selection, native undo, and mobile behavior remain to be verified in the user's batch.
+- Custom Undo is provided for converted tables; native undo behavior is not claimed verified.
+
 ## Shareable documents implementation · Task 02 · 2026-12-18
 
 Implemented the local document-count gate removal:
