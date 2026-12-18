@@ -58,23 +58,26 @@ A Playwright regression test was added, but it has not been executed in this env
 
 ### Task 02 — Remove the arbitrary local document-count gate
 
-**Status:** Blocked on Task 01
+**Status:** Implemented on the working branch; batch verification pending
 
 **Allowed scope:**
-- Remove the initial five-document prompt from normal create/import/duplicate flows.
-- Remove capacity-only UI that is no longer needed.
+- [x] Remove the count checks from normal create and duplicate flows.
+- [x] Remove the obsolete capacity decision dialog from the application shell.
+- [ ] Verify create, import and duplicate beyond five documents in the browser.
 - Preserve all existing local documents and snapshots during hydration/migration.
 - Let actual browser persistence/storage availability be the constraint.
 - Never silently evict documents. Keep explicit delete/recovery behavior safe.
 - Retain safeguards for failed storage writes from Task 01.
 
 **Acceptance checks:**
-- Create, import and duplicate more than five documents without a count prompt.
-- Switch between them and verify the correct current content.
-- Reload and verify all documents that were successfully persisted.
-- Simulated quota failure produces the Task 01 warning; no silent success state.
-- No document is automatically removed or truncated.
-- Existing users with persisted `documentCapacity` values migrate without losing data.
+- [ ] Create, import and duplicate more than five documents without a count prompt.
+- [ ] Switch between them and verify the correct current content.
+- [ ] Reload and verify all documents that were successfully persisted.
+- [ ] Simulated quota failure produces the Task 01 warning; no silent success state.
+- [x] No document is automatically removed or truncated by this change.
+- [ ] Existing users with persisted `documentCapacity` values migrate without losing data.
+
+Added `tests/browser/document-capacity.spec.ts` for create/duplicate coverage. Not executed here; verify alongside Task 01 as requested.
 
 **Out of scope:** Unlimited cloud storage. Local browser quotas remain finite.
 
