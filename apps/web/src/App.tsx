@@ -4,7 +4,6 @@ import { LoadingSkeleton } from "./components/LoadingSkeleton";
 import { SupportDialog } from "./components/SupportDialog";
 import { GlobalFileDrop } from './components/GlobalFileDrop';
 import { SiteFooter } from './components/SiteFooter';
-import { CapacityDecision } from './components/CapacityDecision';
 import { StorageStatus } from './components/StorageStatus';
 import { FeatureBoundary } from './components/FeatureBoundary';
 import { MobileWorkspace } from './components/MobileWorkspace';
@@ -261,7 +260,7 @@ function DocumentApp() {
         {routeSpec && !currentPath.startsWith('/mermaid-') && <LandingPageContent spec={routeSpec} onNavigateRoute={handleNavigateRoute} />}
       </main>
       <SiteFooter onNavigateRoute={handleNavigateRoute} />
-      <CapacityDecision /><GlobalFileDrop /><SupportDialog />
+<GlobalFileDrop /><SupportDialog />
 
       {isCommandPaletteOpen && <FeatureBoundary><CommandPalette
         isOpen={isCommandPaletteOpen}
