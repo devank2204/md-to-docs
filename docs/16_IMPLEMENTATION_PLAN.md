@@ -83,24 +83,26 @@ Added `tests/browser/document-capacity.spec.ts` for create/duplicate coverage. N
 
 ### Task 03 — Magic Paste, first supported cases
 
-**Status:** Planned
+**Status:** Implemented on the working branch; batch verification pending
 
-**Allowed scope:**
-- Detect an HTML table in the user-initiated paste event.
-- Reuse existing table parsing/serialization code to convert it to GFM Markdown.
-- Detect unambiguous TSV plain text as a table.
-- Show a small reversible inline confirmation: "Pasted a 6 × 4 table · Undo".
-- Leave ordinary text/Markdown paste unchanged.
-- Preserve cursor, selection and native undo behavior.
+**Implemented:**
+- Added bounded HTML-table and TSV detection to the existing table clipboard module.
+- Reuses `parseTableElement` and `serializeTableToMarkdown`; HTML is parsed in an inert DOMParser document and only cell text enters Markdown.
+- Integrated conversion into desktop and mobile editor paste handlers. Non-table paste follows the browser's normal paste path.
+- Added a compact inline confirmation with a custom Undo action.
+- Added unit coverage for TSV, empty cells, ordinary prose, inconsistent columns and oversized input.
 
 **Acceptance checks:**
-- Google Sheets/Excel-style HTML table paste becomes a Markdown table.
-- TSV rows/cells, including empty cells, remain correct.
-- Plain prose and Markdown paste unchanged.
-- Large/malformed input is bounded and does not freeze the editor.
-- Pasted values are treated as text; no pasted HTML is executed.
+- [ ] Google Sheets/Excel-style HTML table paste becomes a Markdown table.
+- [ ] TSV rows/cells, including empty cells, remain correct.
+- [ ] Plain prose and Markdown paste unchanged.
+- [ ] Large/malformed input is bounded and does not freeze the editor.
+- [ ] Pasted values are treated as text; no pasted HTML is executed.
+- [ ] Cursor/selection and native undo behavior are verified in desktop and mobile browsers.
 
-**Later within Magic Paste:** CSV with quoted commas, embedded newlines and delimiter detection. Consider Papa Parse only if existing code cannot safely meet the tested cases. Do not add it pre-emptively.
+**Verification:** Not run here. Batch verification remains pending as requested. The custom Undo confirmation is implemented; native undo behavior still needs browser verification.
+
+**Later within Magic Paste:** CSV with quoted commas, embedded newlines and delimiter detection. No parser dependency added.
 
 ### Task 04 — Narrow the product navigation around Markdown documents
 
