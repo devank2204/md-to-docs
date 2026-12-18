@@ -127,17 +127,22 @@ Added `tests/browser/document-capacity.spec.ts` for create/duplicate coverage. N
 
 ### Task 05 — Cloud storage and Google identity contract
 
-**Status:** Planned
+**Status:** Contract drafted; provider spike pending
+
+**Contract:** [Cloud Storage and Google Identity Contract](17_CLOUD_STORAGE_IDENTITY_CONTRACT.md). It defines the identity boundary, initial data model, quota semantics, API behavior, privacy/security rules and failure handling. Current provider comparison favors a Supabase proof of concept, but the provider is not final until the technical spike passes.
 
 **Allowed scope:**
-- Confirm the provider using current free-tier quotas and a small technical spike. Cloudflare Workers + D1 + R2 is the leading candidate, not a permanently locked choice.
+- [x] Compare current provider limits and draft a provider-neutral identity/data/security contract.
+- [ ] Run a Supabase Google OAuth + RLS + atomic-quota technical spike on localhost and the intended production callback domain.
+- [ ] Confirm the provider after the spike. Cloudflare Workers + D1 + R2 remains the fallback if Supabase's operational or cost constraints fail the gate.
 - Define user, document, version, quota and deletion schema.
 - Implement Google sign-in only when a user chooses cloud save/share.
 - Keep anonymous local conversion and public reading available.
 - Enforce per-account byte quotas and per-document size limits server-side.
 
 **Acceptance checks:**
-- Google identity maps to one stable owner ID.
+- [x] Identity, schema, quota, privacy and failure contracts documented.
+- [ ] Google identity maps to one stable owner ID.
 - No document content is sent to analytics.
 - No cloud save is reported unless the database/object write succeeds.
 - Account data can be exported/deleted according to the disclosed policy.
