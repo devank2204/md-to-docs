@@ -4,6 +4,7 @@ import {
   serializeTableToCsv,
   serializeTableToHtml,
   serializeTableToMarkdown,
+  convertClipboardTable,
   type TableData,
 } from '@mdtodocs/renderers';
 
@@ -64,5 +65,26 @@ describe('Table Clipboard Fidelity Engine', () => {
     expect(lines[1]).toMatch(/\|\s*:--+\s*\|\s*:--+:\s*\|\s*--+:\s*\|/);
     expect(lines[2]).toContain('| Alpha Suite');
     expect(lines[3]).toContain('Includes "premium" add-ons<br />and support');
+  });
+});
+
+
+describe('Magic Paste table detection', () => {
+  it('converts consistent TSV rows and preserves empty cells', () => {
+    const result = convertClipboardTable('', 'Name\tRole\tCity\nAsha\tEngineer\t\nRavi\t\tPune');
+    expect(result).toMatchObject({ source: 'tsv', rows: 3, columns: 3 });
+    expect(result?.markdown).toContain('| Asha');
+    expect(result?.markdown).toContain('| Ravi');
+    expect(result?.markdown).toContain('|  |');
+  });
+
+  it('leaves ordinary prose and single-line tabbed text unchanged', () => {
+    expect(convertClipboardTable('', 'A paragraph of ordinary prose.')).toBeNull();
+    expect(convertClipboardTable('', 'one\ttwo\tthree')).toBeNull();
+  });
+
+  it('rejects malformed and oversized tabular input', () => {
+    expect(convertClipboardTable('', 'A\tB\n1\t2\t3')).toBeNull();
+    expect(convertClipboardTable('', 'x\t'.repeat(60_000))).toBeNull();
   });
 });
