@@ -281,3 +281,56 @@ export async function copyTableToClipboard(
 
   throw new Error('Clipboard API not supported in this environment');
 }
+
+
+export interface ClipboardTableResult {
+  markdown: string;
+  rows: number;
+  columns: number;
+  source: 'html' | 'tsv';
+}
+
+/**
+ * Convert only high-confidence clipboard tables. Input is bounded before DOM parsing
+ * and HTML is read as inert text through DOMParser, never inserted into the live page.
+ */
+export function convertClipboardTable(
+  html: string,
+  plainText: string,
+): ClipboardTableResult | null {
+  const MAX_BYTES = 100_000;
+  const MAX_ROWS = 100;
+  const MAX_COLUMNS = 30;
+  const byteLength = (value: string) => new TextEncoder().encode(value).byteLength;
+  if (byteLength(html) > MAX_BYTES || byteLength(plainText) > MAX_BYTES) return null;
+
+  if (html && typeof DOMParser !== 'undefined') {
+    const parsed = new DOMParser().parseFromString(html, 'text/html');
+    const table = parsed.querySelector('table');
+    if (table) {
+      const data = parseTableElement(table);
+      const columns = data.headers.length || Math.max(0, ...data.rows.map(row => row.length));
+      const rows = data.rows.length + (data.headers.length ? 1 : 0);
+      if (rows >= 2 && columns >= 2 && rows <= MAX_ROWS && columns <= MAX_COLUMNS) {
+        const markdown = serializeTableToMarkdown(data);
+        if (markdown) return { markdown, rows, columns, source: 'html' };
+      }
+      return null;
+    }
+  }
+
+  if (!plainText || !plainText.includes('\t')) return null;
+  const lines = plainText.replace(/\r\n?/g, '\n').split('\n');
+  if (lines[lines.length - 1] === '') lines.pop();
+  if (lines.length < 2 || lines.length > MAX_ROWS) return null;
+  const rows = lines.map(line => line.split('\t'));
+  const columns = rows[0]?.length || 0;
+  if (columns < 2 || columns > MAX_COLUMNS || rows.some(row => row.length !== columns)) return null;
+  // Reject likely prose with a single accidental tab; require at least two tabular rows.
+  if (rows.filter(row => row.some(cell => cell.trim())).length < 2) return null;
+  const markdown = serializeTableToMarkdown({
+    headers: rows[0],
+    rows: rows.slice(1),
+  });
+  return markdown ? { markdown, rows: rows.length, columns, source: 'tsv' } : null;
+}
