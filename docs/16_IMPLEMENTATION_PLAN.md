@@ -135,7 +135,7 @@ Added `tests/browser/document-capacity.spec.ts` for create/duplicate coverage. N
 - [x] Compare current provider limits and draft a provider-neutral identity/data/security contract.
 - [ ] Run a Supabase Google OAuth + RLS + atomic-quota technical spike on localhost and the intended production callback domain.
 - [ ] Confirm the provider after the spike. Cloudflare Workers + D1 + R2 remains the fallback if Supabase's operational or cost constraints fail the gate.
-- Define user, document, version, quota and deletion schema.
+- [x] Define user, document, version, quota and deletion schema.
 - Implement Google sign-in only when a user chooses cloud save/share.
 - Keep anonymous local conversion and public reading available.
 - Enforce per-account byte quotas and per-document size limits server-side.
