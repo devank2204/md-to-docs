@@ -106,19 +106,24 @@ Added `tests/browser/document-capacity.spec.ts` for create/duplicate coverage. N
 
 ### Task 04 — Narrow the product navigation around Markdown documents
 
-**Status:** Planned
+**Status:** Implemented on the working branch; verification pending
 
-**Allowed scope:**
-- Remove JSON utilities from primary sidebar/tool recommendations and generic onboarding surfaces.
-- Keep existing JSON Compare URL and page functional.
-- Do not redirect, delete or change its canonical URL in this task.
-- Keep JSON comparison code available for a future evidence-based Markdown workflow integration.
-- Review whether Text Compare belongs in the same navigation cleanup before changing it.
+**Implemented:**
+- Removed JSON Compare from the desktop workspace sidebar.
+- Removed JSON Compare from shared ToolsLinks, which covers the footer, mobile Tools menu and empty-state logo menu.
+- Removed JSON Compare from the Markdown-to-HTML related-tools recommendations.
+- Kept Text Compare visible because Markdown revision comparison is adjacent to the core document workflow.
+- Kept the JSON Compare route and its dedicated comparison-page switcher unchanged.
+- Updated navigation regression assertions.
 
 **Acceptance checks:**
-- Existing JSON Compare URL loads and works.
-- No broken internal links or accidental route changes.
-- Core Markdown-to-document workflow is more prominent without adding a new visual system.
+- [ ] JSON Compare is absent from the primary sidebar, shared Tools menu and footer.
+- [ ] Text Compare remains discoverable.
+- [ ] Existing JSON Compare URL loads and its comparison workflow works.
+- [ ] Dedicated comparison-page navigation between Text Compare and JSON Compare still works.
+- [ ] No broken internal links or accidental route changes.
+
+**Verification:** Not run here. Existing JSON comparison browser tests and the navigation/SEO checks remain part of batch verification.
 
 ### Task 05 — Cloud storage and Google identity contract
 
