@@ -9,6 +9,8 @@ export {
   serializeTableToHtml,
   serializeTableToMarkdown,
   parseTableElement,
+  convertClipboardTable,
+  type ClipboardTableResult,
   copyTableToClipboard,
   type TableData,
   type TableCopyFormat,
