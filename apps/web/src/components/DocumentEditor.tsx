@@ -1,5 +1,6 @@
 import { Toggle } from "./Controls";
-import React, { useLayoutEffect, useRef } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
+import { convertClipboardTable } from "@mdtodocs/renderers/src/tableClipboard";
 import { takeEditorSelection, restoreEditor } from "../utils/editorHandoff";
 import { useStore } from "@/store";
 import { ImportMarkdownButton } from "./ImportMarkdownButton";
@@ -22,6 +23,32 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
   onSyncScrollChange,
 }) => {
   const editor = useRef<HTMLTextAreaElement>(null);
+  const [pasteUndo, setPasteUndo] = useState<{ before: string; after: string; start: number; end: number; rows: number; columns: number } | null>(null);
+  const handlePaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const table = convertClipboardTable(event.clipboardData.getData("text/html"), event.clipboardData.getData("text/plain"));
+    if (!table) return;
+    event.preventDefault();
+    const target = event.currentTarget;
+    const start = target.selectionStart;
+    const end = target.selectionEnd;
+    const before = markdown;
+    const after = before.slice(0, start) + table.markdown + before.slice(end);
+    onInput(after);
+    setPasteUndo({ before, after, start, end, rows: table.rows, columns: table.columns });
+    requestAnimationFrame(() => {
+      target.focus();
+      target.setSelectionRange(start + table.markdown.length, start + table.markdown.length);
+    });
+  };
+  const undoPaste = () => {
+    if (!pasteUndo) return;
+    onInput(pasteUndo.before);
+    requestAnimationFrame(() => {
+      editor.current?.focus();
+      editor.current?.setSelectionRange(pasteUndo.start, pasteUndo.end);
+    });
+    setPasteUndo(null);
+  };
   useLayoutEffect(() => {
     const selection = takeEditorSelection();
     if (selection && editor.current) restoreEditor(editor.current, selection);
@@ -101,7 +128,8 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
           aria-label="Markdown text"
           className="w-full h-full p-space-md font-code-md text-code-md text-on-surface bg-transparent resize-none focus:outline-none leading-relaxed overflow-y-auto selection:bg-primary/15"
           value={markdown}
-          onChange={(e) => onInput(e.target.value)}
+          onChange={(e) => { onInput(e.target.value); if (pasteUndo && e.target.value !== pasteUndo.after) setPasteUndo(null); }}
+          onPaste={handlePaste}
           spellCheck="false"
           wrap="soft"
           placeholder="Type or paste Markdown here..."
