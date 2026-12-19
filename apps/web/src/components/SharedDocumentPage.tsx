@@ -32,7 +32,7 @@ function downloadMarkdown(document: SharedDocumentSnapshot) {
   anchor.href = url;
   anchor.download = `${document.title.replace(/[^a-z0-9-_ ]/gi, '').trim() || 'document'}.md`;
   anchor.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function SharedDocumentPage({ token, repository, onRemix }: SharedDocumentPageProps) {
@@ -55,6 +55,11 @@ export function SharedDocumentPage({ token, repository, onRemix }: SharedDocumen
   }, [token, repository]);
 
   const document = state.status === 'available' ? state.document : null;
+
+  useEffect(() => {
+    if (state.status === 'available') window.document.title = `${state.document.title} · MDToDocs`;
+    else if (state.status !== 'loading') window.document.title = 'Shared document · MDToDocs';
+  }, [state]);
   const copyMarkdown = async () => {
     if (!document) return;
     try {
@@ -99,8 +104,8 @@ export function SharedDocumentPage({ token, repository, onRemix }: SharedDocumen
             <div className="max-w-3xl mx-auto mb-6">
               <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.12em] text-secondary mb-3">
                 <span>Shared snapshot</span><span aria-hidden="true">·</span>
-                <span>Published {formatExpiry(document.publishedAt)}</span>
-                <span aria-hidden="true">·</span><span>Expires {formatExpiry(document.expiresAt)}</span>
+                <span>Published {formatExpiry(state.document.publishedAt)}</span>
+                <span aria-hidden="true">·</span><span>Expires {formatExpiry(state.document.expiresAt)}</span>
               </div>
               <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight break-words">{state.document.title}</h1>
               <div className="flex flex-wrap gap-2 mt-5" data-print-hide>

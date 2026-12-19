@@ -348,7 +348,7 @@ function App() {
     try { return decodeURIComponent(sharedMatch[1]); } catch { return ''; }
   })() : '';
   useLayoutEffect(() => {
-    if (spec || trustSpec) {
+    if (spec || trustSpec || sharedMatch) {
       const startup = (window as any).__mdStartup;
       startup?.dispose();
       if (startup) {
@@ -357,7 +357,7 @@ function App() {
         startup.focused = false;
       }
     }
-  }, [spec, trustSpec]);
+  }, [spec, trustSpec, sharedMatch]);
   useEffect(() => {
     const active = spec ?? trustSpec;
     if (!active) return;
