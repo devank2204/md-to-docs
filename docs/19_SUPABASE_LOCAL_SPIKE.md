@@ -48,6 +48,51 @@ The pgTAP suite lives at `supabase/tests/cloud_documents.test.sql`. It covers ow
 9. Delete User A from local Auth. Its quota and documents must cascade away.
 10. Simulate a failed RPC request. The client must not display a successful save.
 
+## Manual concurrent quota test
+
+The pgTAP suite verifies normal quota enforcement. This separate two-session test verifies the account-row lock under real concurrent transactions.
+
+Use a fresh local test user. Replace the UUID below with that user's auth UUID. Connect two `psql` sessions to the local Supabase Postgres instance (connection details are printed by `supabase status`). First, in an admin SQL session, set a deliberately small quota:
+
+```sql
+update public.account_quotas
+set used_bytes = 0, quota_bytes = 100
+where owner_id = 'REPLACE-WITH-TEST-USER-UUID';
+```
+
+In Session A, begin a transaction and leave it open after the save:
+
+```sql
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'REPLACE-WITH-TEST-USER-UUID', true);
+select * from public.save_document(null, 'Concurrent A', repeat('a', 70), null);
+-- Do not commit yet.
+```
+
+In Session B, run:
+
+```sql
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'REPLACE-WITH-TEST-USER-UUID', true);
+select * from public.save_document(null, 'Concurrent B', repeat('b', 70), null);
+```
+
+Session B should wait on the account quota row. Now commit Session A:
+
+```sql
+commit;
+```
+
+Expected result: Session B resumes and fails with `account_quota_exceeded`. Roll back Session B's aborted transaction:
+
+```sql
+rollback;
+```
+
+Finally, from an admin session, verify exactly one of the two documents exists and `used_bytes` is 70. If both saves commit or the usage differs, do not proceed to frontend integration.
+
 ## OAuth and deployment gate
 
 The database migration alone does not prove Google OAuth or production callback configuration. The full spike remains blocked until a Supabase project and Google OAuth client are configured.

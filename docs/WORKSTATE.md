@@ -106,3 +106,7 @@ No secrets are requested or stored. OAuth is optional for the local database pro
 Added a dedicated Ubuntu CI job to install the Supabase CLI, start the local stack, apply migrations, run pgTAP tests and stop the stack even on failure. It uses no hosted project or secrets.
 
 Verification: workflow has not run from this branch. Existing CI branch filters mean it will execute when the branch is included in a matching PR/push event; no deployment or merge was triggered.
+
+## Concurrent quota acceptance procedure · 2026-12-19
+
+Expanded the local spike runbook with a deterministic two-psql-session test. It holds the first transaction open, starts a second save against the same account quota row, then verifies the second save is rejected after the first commits. This remains a manual gate because pgTAP's ordinary single-connection suite cannot prove lock behavior.
