@@ -344,6 +344,7 @@ function App() {
   const trustSpec = trustRoute(path);
   const spec = compareRoute(path);
   const sharedMatch = path.match(/^\/s\/([^/]+)$/);
+  const isSharedRoute = sharedMatch !== null;
   const shareToken = sharedMatch ? (() => {
     try { return decodeURIComponent(sharedMatch[1]); } catch { return ''; }
   })() : '';
@@ -357,7 +358,7 @@ function App() {
         startup.focused = false;
       }
     }
-  }, [spec, trustSpec, sharedMatch]);
+  }, [spec, trustSpec, isSharedRoute]);
   useEffect(() => {
     const active = spec ?? trustSpec;
     if (!active) return;
@@ -376,7 +377,7 @@ function App() {
     const schema = document.querySelector('script[type="application/ld+json"]');
     if (schema) schema.textContent = JSON.stringify(structuredData(active));
   }, [spec, trustSpec]);
-  if (sharedMatch) {
+  if (isSharedRoute) {
     return (
       <SharedDocumentPage
         token={shareToken}

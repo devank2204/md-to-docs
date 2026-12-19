@@ -82,6 +82,9 @@ jobs:
         with:
           version: v2.stable
 
+      - name: Clean up stale local Supabase containers
+        run: pnpm db:stop || true
+
       - name: Start local Supabase
         run: pnpm db:start
 

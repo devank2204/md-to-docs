@@ -178,3 +178,12 @@ Browser test fixture adjustment: the three workspace-hydration Playwright cases 
 - Added mobile/desktop browser coverage for the unconfigured route, absence of an editor and horizontal overflow.
 
 Verification: the latest CI run had passed build, unit, fidelity, lint and Supabase migration/pgTAP stages; desktop/mobile browser regressions were still running before this route was added. New route browser coverage awaits the next CI run. No live share links can be published or read until an approved backend adapter exists. No merge or deployment.
+
+
+## CI environment cleanup · 2026-12-19
+
+The public-share route commit passed the SEO build, TypeScript build/prerender, validation unit tests, fidelity tests and lint on both Windows and Ubuntu. Browser regressions were still running at the last poll.
+
+The Supabase database job did not reach migrations: Docker could not bind the configured Postgres host port 54322 because it was already in use. This is an environment/container cleanup collision, not a SQL or pgTAP failure. Added a best-effort `supabase stop` preflight before starting the local stack so containers left by an interrupted prior run are cleaned up. The database suite must be rerun before treating the current schema as CI-verified.
+
+Also stabilized the share-route startup effect dependency by using a boolean route flag rather than a newly allocated RegExp match array.
