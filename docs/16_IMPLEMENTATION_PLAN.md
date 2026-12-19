@@ -19,8 +19,9 @@
 
 - Local documents and snapshots are persisted by Zustand through `deviceStorage` to browser `localStorage`.
 - The default `documentCapacity` is 5. Creation and duplication open a capacity decision once the count is reached. "Open anyway" raises the persisted capacity, so this is a soft gate rather than a hard five-document limit.
-- `deviceStorage.setItem` catches storage exceptions and calls `report(false)`. This lets editing continue, but Zustand's persistence caller is not told that the write failed.
-- `deviceStorageHealth` exposes a subscription and snapshot API. Audit its consumers before creating another status mechanism.
+- `deviceStorage` is an injectable browser-storage adapter used by Zustand persistence. It catches read/write/remove failures, reports the failing operation and resolves `localStorage` lazily so server-side imports do not capture an unavailable global.
+- `deviceStorageHealth` exposes a subscription, availability snapshot and last failed operation. `StorageStatus` uses this existing signal; do not add another save-status mechanism.
+- Zustand persistence now uses schema version 1 and normalizes legacy document records, active-document state, snapshots and capacity during hydration.
 - The current editor is a controlled textarea. `packages/renderers/src/tableClipboard.ts` already parses HTML table elements and serializes Markdown tables. The current paste handler places plain text into the editor; smart-paste detection is not present in that handler.
 - `SupportDialog` currently copies a feedback draft to the clipboard. It does not submit feedback to a server.
 - JSON Compare is a separate route. Keep its URL stable while reducing its prominence in the primary product experience.
@@ -50,9 +51,9 @@ Each numbered task is a separate small change. Do not combine adjacent tasks mer
 - [ ] A successful retry clears the warning.
 - [ ] Keyboard and mobile layouts remain usable; protected identity and typography remain unchanged.
 
-A Playwright regression test was added, but it has not been executed in this environment. Do not mark Task 01 complete until the focused test and web build pass.
+Added injectable adapter unit tests for normal reads/writes/removes, quota/security failures, unavailable storage and recovery. The web build and validation unit suite passed in CI. The focused browser regression is part of the current CI run.
 
-**Changed files:** `apps/web/src/App.tsx`, `apps/web/src/components/StorageStatus.tsx`, and `tests/browser/storage-persistence.spec.ts`. The existing `deviceStorageHealth` signal is reused; `deviceStorage.ts` is unchanged.
+**Changed files:** `apps/web/src/App.tsx`, `apps/web/src/components/StorageStatus.tsx`, `apps/web/src/utils/deviceStorage.ts`, `packages/validation/tests/device-storage.test.ts`, and `tests/browser/storage-persistence.spec.ts`.
 
 **Out of scope:** Changing capacity, moving to IndexedDB, cloud save, sign-in, or redesigning the workspace.
 
@@ -140,13 +141,14 @@ Added a focused Playwright regression assertion to `tests/browser/identity.spec.
 
 ### Task 05 — Cloud storage and Google identity contract
 
-**Status:** Contract drafted; provider spike pending
+**Status:** Contract drafted; local database migration and pgTAP spike pass; provider decision pending
 
 **Contract:** [Cloud Storage and Google Identity Contract](17_CLOUD_STORAGE_IDENTITY_CONTRACT.md). It defines the identity boundary, initial data model, quota semantics, API behavior, privacy/security rules and failure handling. Current provider comparison favors a Supabase proof of concept, but the provider is not final until the technical spike passes.
 
 **Allowed scope:**
 - [x] Compare current provider limits and draft a provider-neutral identity/data/security contract.
-- [ ] Run a Supabase Google OAuth + RLS + atomic-quota technical spike on localhost and the intended production callback domain.
+- [x] Run the local Supabase migration and pgTAP RLS/quota regression suite in CI (15 assertions pass). The separate two-session concurrency procedure remains manual.
+- [ ] Verify Google OAuth on the intended production callback domain.
 - [ ] Confirm the provider after the spike. Cloudflare Workers + D1 + R2 remains the fallback if Supabase's operational or cost constraints fail the gate.
 - [x] Define user, document, version, quota and deletion schema.
 - Implement Google sign-in only when a user chooses cloud save/share.

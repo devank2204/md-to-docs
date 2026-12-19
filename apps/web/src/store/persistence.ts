@@ -74,7 +74,8 @@ function normalizeSnapshot(value: unknown): DocumentSnapshot | null {
  */
 export function normalizePersistedWorkspace(value: unknown): PersistedWorkspaceFields {
   const persisted = isRecord(value) ? value : {};
-  const markdown = typeof persisted.markdown === 'string' ? persisted.markdown : '';
+  const hasPersistedMarkdown = typeof persisted.markdown === 'string';
+  const markdown = hasPersistedMarkdown ? persisted.markdown as string : '';
   const rawDocuments = Array.isArray(persisted.documents) ? persisted.documents : [];
   const seenIds = new Set<string>();
   const documents = rawDocuments.flatMap((item) => {
@@ -104,7 +105,10 @@ export function normalizePersistedWorkspace(value: unknown): PersistedWorkspaceF
   const activeDocumentId = documents.some((document) => document.id === requestedActiveId)
     ? requestedActiveId
     : documents[0].id;
-  const activeMarkdown = markdown || documents.find((document) => document.id === activeDocumentId)!.content;
+  const hasRequestedActiveDocument = documents.some((document) => document.id === requestedActiveId);
+  const activeMarkdown = hasPersistedMarkdown && (hasRequestedActiveDocument || markdown.length > 0)
+    ? markdown
+    : documents.find((document) => document.id === activeDocumentId)!.content;
 
   const normalizedDocuments = documents.map((document) =>
     document.id === activeDocumentId && document.content !== activeMarkdown

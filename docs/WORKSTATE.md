@@ -148,3 +148,12 @@ Verification: pending CI. The pgTAP rerun also includes the fixture permission c
 - Added five unit tests for legacy recovery, malformed/duplicate records, stale active IDs, snapshot normalization and corrupted persisted values.
 
 Verification: pending CI. No storage key was renamed and no user data is intentionally discarded.
+
+## Workspace hydration edge cases and remote contract · 2026-12-19
+
+- Tightened migration precedence: an explicitly empty draft is preserved when its active document is valid; if the active ID is stale, a non-empty editor draft is still preserved and attached to the fallback document; an empty draft with a stale ID falls back to the first valid document's content.
+- Added three Playwright hydration cases for legacy recovery, intentional empty drafts and stale active IDs. These join the unit-level normalization tests.
+- Added `apps/web/src/cloud/documentRepository.ts`: provider-neutral TypeScript contract for identity, paginated metadata listing, loading, optimistic create/update, delete, quota and typed errors.
+- Deliberately did not add a second local document repository. Zustand remains the single local source of truth; the remote repository will be an independent adapter once provider approval is complete.
+
+CI checkpoint on the preceding tested commit: web build/prerender, validation unit tests, fidelity tests, lint and all 15 Supabase pgTAP assertions passed. Desktop/mobile browser regression jobs were still running when this note was prepared. The newest migration edge cases and browser hydration tests are queued for the next CI run.

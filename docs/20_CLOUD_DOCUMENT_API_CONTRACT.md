@@ -77,3 +77,16 @@ Future cloud sync should be an explicit document-repository operation layered be
 - authentication and remote quota failures do not disable local editing.
 
 The browser-storage adapter is now extracted and covered by unit tests. The next step is to stabilize and test the local document hydration/migration boundary before designing a repository API that can be integrated without duplicating document state.
+
+## TypeScript adapter contract
+
+The provider-neutral interface lives in `apps/web/src/cloud/documentRepository.ts`. It defines:
+- current identity;
+- paginated document metadata listing;
+- one-document loading;
+- create/update with an expected revision on updates;
+- owner-scoped deletion;
+- quota usage;
+- typed authentication, not-found, conflict, quota, size, validation and network errors.
+
+The interface is not wired into the UI and performs no network requests. The current Zustand store remains the only local document state source. A separate local repository would duplicate state and create a second persistence path; the remote adapter should be layered beside local-first editing only when the provider gate is approved.

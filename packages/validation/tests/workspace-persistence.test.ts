@@ -51,6 +51,43 @@ describe('persisted workspace migration', () => {
     expect(result.documentCapacity).toBe(5);
   });
 
+  it('preserves an intentionally empty active draft instead of reviving stale document content', () => {
+    const result = normalizePersistedWorkspace({
+      markdown: '',
+      activeDocumentId: 'doc-a',
+      documents: [
+        { id: 'doc-a', title: 'A', content: 'stale text', createdAt: 1, updatedAt: 2 },
+      ],
+    });
+    expect(result.markdown).toBe('');
+    expect(result.documents[0].content).toBe('');
+  });
+
+  it('keeps the first valid document when the persisted active id is stale', () => {
+    const result = normalizePersistedWorkspace({
+      markdown: '',
+      activeDocumentId: 'removed-id',
+      documents: [
+        { id: 'doc-a', title: 'A', content: 'recoverable content', createdAt: 1, updatedAt: 2 },
+      ],
+    });
+    expect(result.activeDocumentId).toBe('doc-a');
+    expect(result.markdown).toBe('recoverable content');
+  });
+
+  it('preserves a non-empty draft even when its persisted active id is stale', () => {
+    const result = normalizePersistedWorkspace({
+      markdown: '# Latest draft',
+      activeDocumentId: 'removed-id',
+      documents: [
+        { id: 'doc-a', title: 'A', content: 'older document content', createdAt: 1, updatedAt: 2 },
+      ],
+    });
+    expect(result.activeDocumentId).toBe('doc-a');
+    expect(result.markdown).toBe('# Latest draft');
+    expect(result.documents[0].content).toBe('# Latest draft');
+  });
+
   it('filters malformed snapshots and clamps invalid counts', () => {
     const result = normalizePersistedWorkspace({
       snapshots: [
