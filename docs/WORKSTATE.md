@@ -71,3 +71,13 @@ Added a local-only Supabase starting point:
 This is preparatory scaffolding, not proof that Supabase passes the spike and not a final provider selection. No credentials, frontend auth UI, production project or production data were added.
 
 Verification: **not run**. Supabase CLI/Docker were not available through this repository-editing session. SQL syntax, RLS behavior, concurrency and cascade behavior must be tested locally. Google OAuth remains disabled until a project/client is configured.
+
+## Supabase spike preparation · pgTAP, API contract and env template · 2026-12-19
+
+Added:
+- supabase/tests/cloud_documents.test.sql: two-user RLS isolation, owner-only delete/update, quota rejection and direct-write denial.
+- .env.example: local browser URL/anon-key placeholders and optional OAuth variable names; no secrets.
+- docs/20_CLOUD_DOCUMENT_API_CONTRACT.md: provider-neutral identity boundary, list/load/save/delete/quota operations, save failure semantics, payload behavior and explicit version-history decision gate.
+- Updated changed-row timestamps to use clock_timestamp(), avoiding transaction-start timestamp reuse when a request waits on an account lock.
+
+Verification: **not run**. pgTAP tests require local Supabase/Docker and must be executed before trusting the migration. Google OAuth and provider approval remain blocked on owner setup and test evidence.

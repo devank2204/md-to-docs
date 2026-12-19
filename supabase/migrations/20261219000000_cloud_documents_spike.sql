@@ -55,11 +55,11 @@ returns trigger language plpgsql security definer set search_path = ''
 as $$
 begin
   if tg_op = 'INSERT' then
-    update public.account_quotas set used_bytes = used_bytes + new.content_bytes, updated_at = now()
+    update public.account_quotas set used_bytes = used_bytes + new.content_bytes, updated_at = clock_timestamp()
       where owner_id = new.owner_id;
     return new;
   elsif tg_op = 'UPDATE' then
-    update public.account_quotas set used_bytes = used_bytes - old.content_bytes + new.content_bytes, updated_at = now()
+    update public.account_quotas set used_bytes = used_bytes - old.content_bytes + new.content_bytes, updated_at = clock_timestamp()
       where owner_id = new.owner_id;
     return new;
   else
@@ -110,7 +110,7 @@ begin
     if v_quota.used_bytes - v_document.content_bytes + v_bytes > v_quota.quota_bytes then
       raise exception using errcode = 'P0001', message = 'account_quota_exceeded';
     end if;
-    update public.documents set title = p_title, markdown = p_markdown, content_bytes = v_bytes, updated_at = now()
+    update public.documents set title = p_title, markdown = p_markdown, content_bytes = v_bytes, updated_at = clock_timestamp()
       where id = p_document_id returning * into v_document;
   end if;
 
