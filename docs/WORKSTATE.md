@@ -126,3 +126,5 @@ The first completed validation-test log exposed two assertion issues:
 - An existing technical SEO test looked for a top-level JSON-LD `url`, while the implementation correctly stores the WebApplication node inside `@graph`. Updated the test to assert the app node's canonical URL.
 
 The CSV parser tests themselves passed. Re-run required to confirm both assertion fixes.
+
+CI concurrency is now scoped by event type as well as branch. A push run cannot cancel the corresponding pull-request validation run; newer runs of the same event/branch still supersede older ones.
