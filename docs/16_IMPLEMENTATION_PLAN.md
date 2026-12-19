@@ -141,7 +141,7 @@ Added a focused Playwright regression assertion to `tests/browser/identity.spec.
 
 ### Task 05 — Cloud storage and Google identity contract
 
-**Status:** Contract drafted; local database migration and pgTAP spike pass; provider decision pending
+**Status:** Contract and provider-neutral TypeScript boundaries drafted; local database migration and pgTAP spike pass; provider decision pending
 
 **Contract:** [Cloud Storage and Google Identity Contract](17_CLOUD_STORAGE_IDENTITY_CONTRACT.md). It defines the identity boundary, initial data model, quota semantics, API behavior, privacy/security rules and failure handling. Current provider comparison favors a Supabase proof of concept, but the provider is not final until the technical spike passes.
 
@@ -157,6 +157,7 @@ Added a focused Playwright regression assertion to `tests/browser/identity.spec.
 
 **Acceptance checks:**
 - [x] Identity, schema, quota, privacy and failure contracts documented.
+- [x] Provider-neutral cloud document and public-share repository interfaces drafted in `apps/web/src/cloud/`; no provider client or network calls are enabled.
 - [ ] Google identity maps to one stable owner ID.
 - No document content is sent to analytics.
 - No cloud save is reported unless the database/object write succeeds.

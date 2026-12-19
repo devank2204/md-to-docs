@@ -157,3 +157,10 @@ Verification: pending CI. No storage key was renamed and no user data is intenti
 - Deliberately did not add a second local document repository. Zustand remains the single local source of truth; the remote repository will be an independent adapter once provider approval is complete.
 
 CI checkpoint on the preceding tested commit: web build/prerender, validation unit tests, fidelity tests, lint and all 15 Supabase pgTAP assertions passed. Desktop/mobile browser regression jobs were still running when this note was prepared. The newest migration edge cases and browser hydration tests are queued for the next CI run.
+
+## Share contract and final hydration normalization · 2026-12-19
+
+- Added `apps/web/src/cloud/shareRepository.ts` with immutable publish/read, owner link listing, expiry extension and revocation operations. Public reads have explicit available/expired/revoked/not-found outcomes.
+- Added owner-only decision checklist for share snapshot quota accounting, source-document deletion behavior, republishing semantics and lost-link recovery. These are intentionally not decided in code.
+- Tightened migration title handling: when hydration replaces active document content with the recovered editor draft, non-custom titles are re-derived from Markdown; custom titles are preserved.
+- The current CI run for commit `4578cac` passed SEO gate, web build/prerender, validation unit tests, fidelity tests, lint and local Supabase migration/15 pgTAP assertions. Browser regression jobs were still running. The share interface and latest title-normalization refinement are prepared for the next grouped commit.

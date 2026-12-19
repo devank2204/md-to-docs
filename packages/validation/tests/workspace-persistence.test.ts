@@ -61,6 +61,7 @@ describe('persisted workspace migration', () => {
     });
     expect(result.markdown).toBe('');
     expect(result.documents[0].content).toBe('');
+    expect(result.documents[0].title).toBe('Untitled Document');
   });
 
   it('keeps the first valid document when the persisted active id is stale', () => {
@@ -86,6 +87,7 @@ describe('persisted workspace migration', () => {
     expect(result.activeDocumentId).toBe('doc-a');
     expect(result.markdown).toBe('# Latest draft');
     expect(result.documents[0].content).toBe('# Latest draft');
+    expect(result.documents[0].title).toBe('Latest draft');
   });
 
   it('filters malformed snapshots and clamps invalid counts', () => {

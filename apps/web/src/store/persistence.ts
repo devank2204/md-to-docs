@@ -1,4 +1,4 @@
-import type { DocumentItem, DocumentSnapshot } from '@mdtodocs/renderers/src/documentManager';
+import { extractDocumentTitle, type DocumentItem, type DocumentSnapshot } from '@mdtodocs/renderers/src/documentManager';
 
 const destinations = ['google-docs', 'word', 'pdf', 'clipboard'] as const;
 type PersistedDestination = (typeof destinations)[number];
@@ -32,7 +32,7 @@ function normalizeDocument(value: unknown): DocumentItem | null {
 
   return {
     id: value.id,
-    title: value.title,
+    title: value.title.trim() ? value.title : extractDocumentTitle(value.content),
     content: value.content,
     createdAt: isFiniteTimestamp(value.createdAt) ? value.createdAt : now,
     updatedAt: isFiniteTimestamp(value.updatedAt) ? value.updatedAt : now,
@@ -112,7 +112,11 @@ export function normalizePersistedWorkspace(value: unknown): PersistedWorkspaceF
 
   const normalizedDocuments = documents.map((document) =>
     document.id === activeDocumentId && document.content !== activeMarkdown
-      ? { ...document, content: activeMarkdown }
+      ? {
+          ...document,
+          content: activeMarkdown,
+          title: document.customTitle ? document.title : extractDocumentTitle(activeMarkdown),
+        }
       : document,
   );
   const snapshots = Array.isArray(persisted.snapshots)

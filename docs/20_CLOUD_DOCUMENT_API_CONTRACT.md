@@ -90,3 +90,14 @@ The provider-neutral interface lives in `apps/web/src/cloud/documentRepository.t
 - typed authentication, not-found, conflict, quota, size, validation and network errors.
 
 The interface is not wired into the UI and performs no network requests. The current Zustand store remains the only local document state source. A separate local repository would duplicate state and create a second persistence path; the remote adapter should be layered beside local-first editing only when the provider gate is approved.
+
+## Public share adapter contract
+
+The read-only sharing boundary is defined separately in `apps/web/src/cloud/shareRepository.ts`:
+- publish an immutable snapshot with a 7, 30 or 90 day expiry (30 days by default);
+- list owner-managed link metadata;
+- extend expiry without changing the share ID/URL;
+- revoke a link;
+- anonymously read a snapshot with explicit `available`, `expired`, `revoked` or `not_found` status.
+
+The public read returns only the published snapshot, not the live private document or owner identity. Expiry and revocation must be checked on every read. The interface performs no network requests and does not create a database schema; the provider and token-generation implementation remain gated on the local proof and owner approval.
