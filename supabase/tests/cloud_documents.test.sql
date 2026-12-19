@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(15);
 
 insert into auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -72,6 +72,14 @@ select is(
   (select count(*)::integer from public.account_quotas where owner_id = '10000000-0000-4000-8000-000000000001'),
   0,
   'deleting an account cascades its quota row'
+);
+select ok(
+  not has_table_privilege('authenticated', 'public.documents', 'UPDATE'),
+  'authenticated clients cannot update documents directly'
+);
+select ok(
+  not has_table_privilege('authenticated', 'public.documents', 'DELETE'),
+  'authenticated clients cannot delete documents directly'
 );
 select * from finish();
 rollback;

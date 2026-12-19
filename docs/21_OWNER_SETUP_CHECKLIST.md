@@ -18,7 +18,7 @@ pnpm db:test
 Expected:
 - Supabase local services start successfully.
 - The migration applies without SQL errors.
-- pgTAP reports all 13 assertions passing.
+- pgTAP reports all 15 assertions passing.
 
 If a command fails, save the complete terminal output. Do not continue to OAuth or frontend integration until migration and database tests pass.
 
