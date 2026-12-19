@@ -1,0 +1,57 @@
+# Supabase local spike
+
+**Status:** Local schema/RLS scaffold only. Not a provider approval and not production-ready.
+
+This spike is isolated from the existing app. It creates no frontend auth UI, does not alter anonymous local editing, and does not connect to production data.
+
+## What this scaffold tests
+
+- Authenticated users can read only their own documents and quota row.
+- Direct client writes are denied. Mutations use narrowly scoped RPCs.
+- Ownership is derived from auth.uid(), never a browser-supplied owner ID.
+- A per-account row lock serializes saves before quota checks.
+- UTF-8 byte counts are computed in Postgres.
+- Document writes and quota accounting run in one transaction.
+- Updates require the last updated_at value and reject stale writes.
+- Account deletion cascades through quota and document rows.
+
+The initial limits mirror the provisional contract: 1 MiB per document and 10 MiB per account. These are not user-facing promises.
+
+## Local setup
+
+Requirements: Docker and Supabase CLI.
+
+1. Run: supabase start
+2. Apply migrations: supabase db reset
+3. Open local Studio at http://127.0.0.1:54323.
+4. Create two test users through local Auth.
+5. Use only the local project URL and local anon key in a temporary test client.
+6. Google OAuth is deliberately disabled by default. Configure local Google client ID/secret environment variables only when ready to test the callback. Register the exact callback URL shown by local Supabase Auth.
+
+No secrets belong in this repository. Do not commit .env files, access tokens, service-role keys or OAuth client secrets.
+
+## Database acceptance checks
+
+1. Sign in as User A. Call save_document(null, 'A private doc', '# Private A', null). Confirm one document and matching quota usage.
+2. Sign in as User B. Query public.documents and public.account_quotas. User A's rows must be invisible.
+3. As User B, call delete_document with User A's document UUID. It must return false and leave the document intact.
+4. As User B, call save_document with User A's UUID. It must fail as document_not_found.
+5. As User A, update with the exact returned revision_updated_at. Repeat with the old timestamp. The second update must fail with document_conflict.
+6. Lower a test account quota below the next write size using local SQL. An over-quota write must fail and leave document and usage unchanged.
+7. Attempt concurrent writes whose combined size exceeds quota. Only writes fitting within quota may commit.
+8. Attempt direct REST insert/update/delete against public.documents as an authenticated user. All must be denied.
+9. Delete User A from local Auth. Its quota and documents must cascade away.
+10. Simulate a failed RPC request. The client must not display a successful save.
+
+## OAuth and deployment gate
+
+The database migration alone does not prove Google OAuth or production callback configuration. The full spike remains blocked until a Supabase project and Google OAuth client are configured.
+
+Do not add auth UI or cloud sync, enable production public sign-up, put a service-role key in Vite variables, or treat Supabase as selected until cross-user isolation, quota concurrency, callback and failure tests pass.
+
+## Known gaps
+
+- Version rows and retained-version quota accounting are not implemented. The product contract requires a version policy before cloud saves ship.
+- No production API/server adapter exists. These RPCs are a local database spike, not an approved app integration.
+- Google OAuth remains disabled until credentials and redirect URLs are configured.
+- Backup retention, deletion retention and operational recovery still require provider-level validation.

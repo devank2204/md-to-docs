@@ -257,3 +257,5 @@ For every task:
 8. Stop. Do not begin the next task until the current one is reviewed.
 
 No deployment, merge, broad refactor or Phase 2/3 work is implied by this plan.
+
+**Local spike scaffold (2026-12-19):** Added Supabase local config, an initial RLS-protected document/quota migration and a manual two-user acceptance runbook. This is not a provider decision and has not been executed against a running Supabase instance. Google OAuth is disabled by default; production callback validation remains blocked on project credentials.

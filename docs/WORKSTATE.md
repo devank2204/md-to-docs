@@ -60,3 +60,14 @@ Extended clipboard table detection to parse bounded CSV in addition to HTML tabl
 - Added unit coverage for quoted fields, embedded newlines, malformed quoting, inconsistent rows and prose rejection.
 
 Verification: **not run here**. Validation unit tests and web build remain pending; browser paste/cursor/undo behavior remains part of the existing batch verification.
+
+## Supabase local spike scaffold · 2026-12-19
+
+Added a local-only Supabase starting point:
+- supabase/config.toml with Google OAuth disabled by default.
+- Initial migration for owner-scoped documents and quota rows, RLS, server-derived ownership, RPC-only writes, per-account save serialization, UTF-8 byte accounting, optimistic update conflicts and account-deletion cascades.
+- docs/19_SUPABASE_LOCAL_SPIKE.md with local setup and two-user/quota/security acceptance checks.
+
+This is preparatory scaffolding, not proof that Supabase passes the spike and not a final provider selection. No credentials, frontend auth UI, production project or production data were added.
+
+Verification: **not run**. Supabase CLI/Docker were not available through this repository-editing session. SQL syntax, RLS behavior, concurrency and cascade behavior must be tested locally. Google OAuth remains disabled until a project/client is configured.
