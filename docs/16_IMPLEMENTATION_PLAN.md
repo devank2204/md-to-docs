@@ -102,7 +102,7 @@ Added `tests/browser/document-capacity.spec.ts` for create/duplicate coverage. N
 
 **Verification:** Not run here. Batch verification remains pending as requested. The custom Undo confirmation is implemented; native undo behavior still needs browser verification.
 
-**Later within Magic Paste:** CSV with quoted commas, embedded newlines and delimiter detection. No parser dependency added.
+**Implemented in the follow-up:** bounded CSV parsing with quoted commas, escaped quotes and embedded newlines. Malformed quoting and inconsistent rows are rejected; no parser dependency added.
 
 ### Task 04 — Narrow the product navigation around Markdown documents
 

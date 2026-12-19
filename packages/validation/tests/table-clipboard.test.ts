@@ -83,6 +83,24 @@ describe('Magic Paste table detection', () => {
     expect(convertClipboardTable('', 'one\ttwo\tthree')).toBeNull();
   });
 
+
+  it('converts CSV with quoted commas, escaped quotes and embedded newlines', () => {
+    const result = convertClipboardTable(
+      '',
+      'Name,Description,Note\r\nAsha,"Engineer, platform","Said ""hello"""\r\nRavi,"Line one\r\nLine two",Pune',
+    );
+    expect(result).toMatchObject({ source: 'csv', rows: 3, columns: 3 });
+    expect(result?.markdown).toContain('Engineer, platform');
+    expect(result?.markdown).toContain('Said "hello"');
+    expect(result?.markdown).toContain('Line one<br />Line two');
+  });
+
+  it('rejects malformed CSV quoting, inconsistent rows and prose', () => {
+    expect(convertClipboardTable('', 'A,B\n"unfinished,2')).toBeNull();
+    expect(convertClipboardTable('', 'A,B\n1,2,3')).toBeNull();
+    expect(convertClipboardTable('', 'A short sentence, with commas.')).toBeNull();
+  });
+
   it('rejects malformed and oversized tabular input', () => {
     expect(convertClipboardTable('', 'A\tB\n1\t2\t3')).toBeNull();
     expect(convertClipboardTable('', 'x\t'.repeat(60_000))).toBeNull();

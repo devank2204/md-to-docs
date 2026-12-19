@@ -18,7 +18,7 @@ Implemented first-case Magic Paste:
 - Integrated conversion into desktop and mobile editor paste handlers with a compact confirmation and custom Undo.
 - Added unit coverage for TSV, empty cells, ordinary prose, inconsistent columns and oversized input.
 
-Limits: 100 KB input, 100 rows and 30 columns. CSV with quoted delimiters/newlines is deferred. Browser/build verification was not run here; cursor/selection, native undo and mobile clipboard behavior remain pending.
+Limits: 100 KB input, 100 rows and 30 columns. CSV support was added in a follow-up on 2026-12-19, including quoted delimiters and embedded newlines. Browser/build verification was not run here; cursor/selection, native undo and mobile clipboard behavior remain pending.
 
 ## Shareable documents implementation · Task 02 · 2026-12-18
 
@@ -51,4 +51,12 @@ Drafted [Cloud Storage and Google Identity Contract](17_CLOUD_STORAGE_IDENTITY_C
 
 Verification: public provider documentation was checked on 18 December 2026. The technical spike has not been run. Next gate: verify Google OAuth callbacks, cross-user isolation, atomic quota enforcement and failed-write behavior before selecting the provider.
 
+## Magic Paste · bounded CSV support · 2026-12-19
 
+Extended clipboard table detection to parse bounded CSV in addition to HTML tables and TSV:
+- Supports quoted commas, doubled quotes and embedded CRLF/LF newlines.
+- Rejects malformed quoting, inconsistent column counts and inputs outside the existing 100 KB / 100-row / 30-column limits.
+- Keeps HTML and TSV detection precedence and adds no dependency.
+- Added unit coverage for quoted fields, embedded newlines, malformed quoting, inconsistent rows and prose rejection.
+
+Verification: **not run here**. Validation unit tests and web build remain pending; browser paste/cursor/undo behavior remains part of the existing batch verification.
