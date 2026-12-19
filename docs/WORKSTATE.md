@@ -81,3 +81,12 @@ Added:
 - Updated changed-row timestamps to use clock_timestamp(), avoiding transaction-start timestamp reuse when a request waits on an account lock.
 
 Verification: **not run**. pgTAP tests require local Supabase/Docker and must be executed before trusting the migration. Google OAuth and provider approval remain blocked on owner setup and test evidence.
+
+## Cloud database test harness and local setup ergonomics · 2026-12-19
+
+- Added root pnpm shortcuts: db:start, db:reset, db:test and db:stop.
+- Added apps/web/.env.example so the Vite environment template sits inside Vite's default app root; it contains only local URL/key placeholders.
+- Updated .gitignore to keep that nested template tracked while continuing to ignore real .env files.
+- Expanded the local spike runbook with exact command order and automated-vs-manual test boundaries.
+
+Verification: commands were not executed in this environment. Supabase CLI and Docker are still required. The branch remains isolated and is not deployed.

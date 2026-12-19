@@ -16,5 +16,6 @@ artifacts/mobile/
 .env
 .env.*
 !.env.example
+!apps/web/.env.example
 supabase/.temp/
 supabase/.branches/

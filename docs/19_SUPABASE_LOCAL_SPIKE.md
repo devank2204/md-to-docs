@@ -21,14 +21,19 @@ The initial limits mirror the provisional contract: 1 MiB per document and 10 Mi
 
 Requirements: Docker and Supabase CLI.
 
-1. Run: supabase start
-2. Apply migrations: supabase db reset
-3. Open local Studio at http://127.0.0.1:54323.
-4. Create two test users through local Auth.
-5. Use only the local project URL and local anon key in a temporary test client.
-6. Google OAuth is deliberately disabled by default. Configure local Google client ID/secret environment variables only when ready to test the callback. The standard local callback is http://localhost:54321/auth/v1/callback. Register the exact callback URL shown by local Supabase Auth.
+1. Run `pnpm db:start` (or `supabase start`).
+2. Apply migrations with `pnpm db:reset` (or `supabase db reset`).
+3. Run the automated database suite with `pnpm db:test` (or `supabase test db`).
+4. Open local Studio at http://127.0.0.1:54323 if manual inspection is needed.
+5. Use only the local project URL and local anon key printed by `supabase start`.
+6. For future Vite client work, copy `apps/web/.env.example` to `apps/web/.env.local` and fill the local URL and anon key. Do not add a service-role key to Vite variables.
+7. Google OAuth is deliberately disabled by default. Configure local Google client ID/secret environment variables only when ready to test the callback. The standard local callback is http://localhost:54321/auth/v1/callback. Register the exact callback URL shown by local Supabase Auth.
 
 No secrets belong in this repository. Do not commit .env files, access tokens, service-role keys or OAuth client secrets.
+
+## Automated database regression suite
+
+The pgTAP suite lives at `supabase/tests/cloud_documents.test.sql`. It covers owner isolation, owner-only updates/deletes, stale revision rejection, quota accounting/enforcement, direct-write denial and account deletion cascades. Run it with `pnpm db:test` after `pnpm db:start` and `pnpm db:reset`. The suite does not replace the manual concurrent-write test.
 
 ## Database acceptance checks
 
