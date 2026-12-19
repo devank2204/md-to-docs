@@ -116,3 +116,5 @@ Expanded the local spike runbook with a deterministic two-psql-session test. It 
 Added Playwright coverage for desktop CSV clipboard paste, Markdown output and custom Undo, plus mobile HTML-table extraction with a check that pasted markup remains plain text.
 
 Verification: browser suite is queued in GitHub Actions. These tests have not yet been observed passing.
+
+CI trigger note: the working branch is validated through the existing pull-request event. A branch-specific push trigger was removed because push and pull-request events share the same concurrency group and can cancel each other's runs.
