@@ -164,3 +164,5 @@ CI checkpoint on the preceding tested commit: web build/prerender, validation un
 - Added owner-only decision checklist for share snapshot quota accounting, source-document deletion behavior, republishing semantics and lost-link recovery. These are intentionally not decided in code.
 - Tightened migration title handling: when hydration replaces active document content with the recovered editor draft, non-custom titles are re-derived from Markdown; custom titles are preserved.
 - The current CI run for commit `4578cac` passed SEO gate, web build/prerender, validation unit tests, fidelity tests, lint and local Supabase migration/15 pgTAP assertions. Browser regression jobs were still running. The share interface and latest title-normalization refinement are prepared for the next grouped commit.
+
+Browser test fixture adjustment: the three workspace-hydration Playwright cases now set a desktop viewport explicitly before asserting the desktop sidebar. The default Playwright viewport is mobile, where that sidebar is intentionally hidden.

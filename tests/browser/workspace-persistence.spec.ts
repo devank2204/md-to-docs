@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test("legacy unversioned storage recovers Markdown when document metadata is missing", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
     localStorage.setItem("md-to-docs-storage", JSON.stringify({
       state: {
@@ -19,6 +20,7 @@ test("legacy unversioned storage recovers Markdown when document metadata is mis
 });
 
 test("an intentionally empty active draft does not revive stale document text", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
     localStorage.setItem("md-to-docs-storage", JSON.stringify({
       state: {
@@ -44,6 +46,7 @@ test("an intentionally empty active draft does not revive stale document text", 
 });
 
 test("a stale active id preserves the latest non-empty draft during hydration", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
     localStorage.setItem("md-to-docs-storage", JSON.stringify({
       state: {

@@ -1,6 +1,6 @@
 # Implementation Plan: Shareable Documents
 
-**Status:** Planned, not implemented  
+**Status:** In progress on the working branch; not merged or released  
 **Scope authority:** [Shareable Documents Product Scope](15_SHAREABLE_DOCUMENTS_SCOPE.md)  
 **Working branch:** `docs/shareable-document-scope`  
 **Execution rule:** One task at a time. Finish, test, review and record one task before starting the next.
