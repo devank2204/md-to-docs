@@ -32,6 +32,12 @@ Added `StorageStatus`, subscribing to the existing `deviceStorageHealth` signal,
 
 Verification: **not run here**. Focused Playwright test and `pnpm --filter web build` remain required. No deployment or merge performed.
 
+## App appearance selection contrast · 2026-12-19
+
+Updated global text selection and input caret colors to follow the app appearance tokens. Dark green and Black now use light selection colors and a light caret; Cream retains its subdued dark selection. Document-paper tokens remain independent. Added an appearance regression test in `tests/browser/identity.spec.ts`.
+
+Verification: **not run here**. Playwright identity test and web build remain pending.
+
 ## Shareable documents implementation · Task 05 contract · 2026-12-18
 
 Drafted [Cloud Storage and Google Identity Contract](17_CLOUD_STORAGE_IDENTITY_CONTRACT.md):

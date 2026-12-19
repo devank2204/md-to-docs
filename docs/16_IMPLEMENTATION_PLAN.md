@@ -125,6 +125,19 @@ Added `tests/browser/document-capacity.spec.ts` for create/duplicate coverage. N
 
 **Verification:** Not run here. Existing JSON comparison browser tests and the navigation/SEO checks remain part of batch verification.
 
+### Task 11a — Dark-mode editor selection contrast
+
+**Status:** Implemented on the working branch; browser verification pending
+
+**Implemented:** Replaced the hardcoded light selection foreground/background and black caret with app-appearance-aware values. Cream keeps a restrained dark selection; Dark green and Black use light selection colors with stronger contrast. The caret follows the active app foreground. Document-paper theme tokens remain independent.
+
+**Acceptance checks:**
+- [ ] Editor selection is readable in Cream, Dark green and Black.
+- [ ] Caret remains visible in all three app appearances.
+- [ ] Document preview/export appearance and typography remain unchanged.
+
+Added a focused Playwright regression assertion to `tests/browser/identity.spec.ts`. Not executed here.
+
 ### Task 05 — Cloud storage and Google identity contract
 
 **Status:** Contract drafted; provider spike pending

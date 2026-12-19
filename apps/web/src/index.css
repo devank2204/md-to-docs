@@ -26,12 +26,12 @@
 
 /* Impeccable Browser Surfaces: Themed selection, caret, focus rings & tabular numbers */
 ::selection {
-  background-color: rgba(27, 28, 29, 0.14);
-  color: #111827;
+  background-color: rgb(var(--app-selection-bg, 27 28 29) / var(--app-selection-alpha, 0.14));
+  color: rgb(var(--app-selection-ink, 27 28 26));
 }
 
 textarea, input[type="text"], input[type="number"], [contenteditable] {
-  caret-color: #1b1c1d;
+  caret-color: rgb(var(--app-on-surface, 27 28 26));
 }
 
 :focus-visible {
@@ -476,6 +476,9 @@ details.collapsible-section > summary > h6 {
 
 /* App appearance is isolated from document paper and export themes. */
 :root {
+  --app-selection-bg: 27 28 29;
+  --app-selection-ink: 27 28 26;
+  --app-selection-alpha: 0.14;
   --app-primary-fixed: 227 226 227;
   --app-on-tertiary-fixed: 62 5 1;
   --app-surface-container-low: 244 243 240;
@@ -577,6 +580,9 @@ details.collapsible-section > summary > h6 {
   color-scheme: light;
 }
 html:is([data-appearance="dark"], [data-appearance="black"]) {
+  --app-selection-bg: 231 231 221;
+  --app-selection-ink: 231 231 221;
+  --app-selection-alpha: 0.22;
   color-scheme: dark;
   --app-primary-fixed: 227 226 227;
   --app-on-tertiary-fixed: 180 184 172;
@@ -1098,6 +1104,9 @@ button[aria-busy="true"] {background-image:linear-gradient(100deg,transparent 20
    exported document themes remain independent of these app-only tokens. */
 @media screen {
 html[data-appearance="black"] {
+  --app-selection-bg: 238 238 238;
+  --app-selection-ink: 238 238 238;
+  --app-selection-alpha: 0.28;
   color-scheme: dark;
   --app-surface: 0 0 0;
   --app-background: 0 0 0;
