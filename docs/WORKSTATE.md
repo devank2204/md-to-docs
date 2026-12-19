@@ -90,3 +90,13 @@ Verification: **not run**. pgTAP tests require local Supabase/Docker and must be
 - Expanded the local spike runbook with exact command order and automated-vs-manual test boundaries.
 
 Verification: commands were not executed in this environment. Supabase CLI and Docker are still required. The branch remains isolated and is not deployed.
+
+## Owner intervention separated from implementation work · 2026-12-19
+
+Added docs/21_OWNER_SETUP_CHECKLIST.md to isolate the steps that need the owner's machine, credentials or decisions:
+- Local Docker/Supabase CLI run and pgTAP execution.
+- Provider/version-retention/quota decisions after test evidence exists.
+- Optional Google OAuth client setup after the database proof.
+- Explicit frontend integration approval.
+
+No secrets are requested or stored. OAuth is optional for the local database proof. Frontend cloud sync remains intentionally unimplemented until the listed gates are closed.
