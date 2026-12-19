@@ -100,3 +100,9 @@ Added docs/21_OWNER_SETUP_CHECKLIST.md to isolate the steps that need the owner'
 - Explicit frontend integration approval.
 
 No secrets are requested or stored. OAuth is optional for the local database proof. Frontend cloud sync remains intentionally unimplemented until the listed gates are closed.
+
+## Database CI gate · 2026-12-19
+
+Added a dedicated Ubuntu CI job to install the Supabase CLI, start the local stack, apply migrations, run pgTAP tests and stop the stack even on failure. It uses no hosted project or secrets.
+
+Verification: workflow has not run from this branch. Existing CI branch filters mean it will execute when the branch is included in a matching PR/push event; no deployment or merge was triggered.

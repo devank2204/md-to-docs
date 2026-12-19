@@ -59,3 +59,37 @@ jobs:
         with:
           name: browser-evidence-${{ matrix.os }}
           path: test-results/
+
+  database-regression:
+    name: Supabase database regression
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start local Supabase
+        run: pnpm db:start
+
+      - name: Apply migrations
+        run: pnpm db:reset
+
+      - name: Run pgTAP database tests
+        run: pnpm db:test
+
+      - name: Stop local Supabase
+        if: always()
+        run: pnpm db:stop
