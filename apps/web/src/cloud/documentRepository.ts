@@ -62,12 +62,12 @@ export type CloudDocumentErrorCode =
   | 'unknown_error';
 
 export class CloudDocumentError extends Error {
-  constructor(
-    public readonly code: CloudDocumentErrorCode,
-    message: string,
-  ) {
+  public readonly code: CloudDocumentErrorCode;
+
+  constructor(code: CloudDocumentErrorCode, message: string) {
     super(message);
     this.name = 'CloudDocumentError';
+    this.code = code;
   }
 }
 
