@@ -26,7 +26,7 @@ Requirements: Docker and Supabase CLI.
 3. Open local Studio at http://127.0.0.1:54323.
 4. Create two test users through local Auth.
 5. Use only the local project URL and local anon key in a temporary test client.
-6. Google OAuth is deliberately disabled by default. Configure local Google client ID/secret environment variables only when ready to test the callback. Register the exact callback URL shown by local Supabase Auth.
+6. Google OAuth is deliberately disabled by default. Configure local Google client ID/secret environment variables only when ready to test the callback. The standard local callback is http://localhost:54321/auth/v1/callback. Register the exact callback URL shown by local Supabase Auth.
 
 No secrets belong in this repository. Do not commit .env files, access tokens, service-role keys or OAuth client secrets.
 
