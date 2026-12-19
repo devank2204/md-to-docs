@@ -125,7 +125,9 @@ describe('all authoritative routes in production output', () => {
    expect($('meta[name="description"]').attr('content')).toBe(spec.description);
    expect($('link[rel="canonical"]').length).toBe(1);
    expect($('link[rel="canonical"]').attr('href')).toBe(spec.canonical);
-   expect(JSON.parse($('script[type="application/ld+json"]').text()).url).toBe(spec.canonical);
+   const schema = JSON.parse($('script[type="application/ld+json"]').text());
+   const appNode = schema['@graph']?.find((node: { '@type'?: string }) => node['@type'] === 'WebApplication');
+   expect(appNode?.url).toBe(spec.canonical);
    expect(sitemap).toContain(`<loc>${spec.canonical}</loc>`);
    expect($('meta[name="robots"]').attr('content')).not.toBe('noindex');
    for (const a of $('nav a').toArray()) {

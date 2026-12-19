@@ -75,7 +75,8 @@ describe('Magic Paste table detection', () => {
     expect(result).toMatchObject({ source: 'tsv', rows: 3, columns: 3 });
     expect(result?.markdown).toContain('| Asha');
     expect(result?.markdown).toContain('| Ravi');
-    expect(result?.markdown).toContain('|  |');
+    expect(result?.markdown).toContain('| Ravi |          | Pune |');
+    expect(result?.markdown).toContain('| Asha | Engineer |      |');
   });
 
   it('leaves ordinary prose and single-line tabbed text unchanged', () => {

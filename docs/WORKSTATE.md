@@ -118,3 +118,11 @@ Added Playwright coverage for desktop CSV clipboard paste, Markdown output and c
 Verification: browser suite is queued in GitHub Actions. These tests have not yet been observed passing.
 
 CI trigger note: the working branch is validated through the existing pull-request event. A branch-specific push trigger was removed because push and pull-request events share the same concurrency group and can cancel each other's runs.
+
+## CI regression fixes · 2026-12-19
+
+The first completed validation-test log exposed two assertion issues:
+- The new empty-cell TSV test expected an unpadded `|  |` fragment, but the Markdown serializer pads cells to the computed column width. Updated the assertion to match the serialized rows while still proving both empty-cell positions survive.
+- An existing technical SEO test looked for a top-level JSON-LD `url`, while the implementation correctly stores the WebApplication node inside `@graph`. Updated the test to assert the app node's canonical URL.
+
+The CSV parser tests themselves passed. Re-run required to confirm both assertion fixes.
