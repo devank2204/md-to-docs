@@ -101,6 +101,24 @@ export interface AppState {
   recordSuccessfulExport: () => void;
 }
 
+type PersistedAppState = Pick<
+  AppState,
+  | 'markdown'
+  | 'destination'
+  | 'htmlOutput'
+  | 'appAppearance'
+  | 'themeId'
+  | 'activePresetId'
+  | 'baseFontSize'
+  | 'documentSignature'
+  | 'documents'
+  | 'documentCapacity'
+  | 'activeDocumentId'
+  | 'snapshots'
+  | 'currentView'
+  | 'isSidebarOpen'
+>;
+
 export const useStore = create<AppState>()(
   persist(
     (set, get) => ({

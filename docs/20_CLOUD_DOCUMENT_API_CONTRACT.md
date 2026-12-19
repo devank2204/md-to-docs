@@ -76,4 +76,4 @@ Future cloud sync should be an explicit document-repository operation layered be
 - cloud conflicts never overwrite the local draft silently;
 - authentication and remote quota failures do not disable local editing.
 
-The next implementation step is to extract and test the browser-storage adapter independently, then define the document repository contract only when the store integration can use it without duplicating document state.
+The browser-storage adapter is now extracted and covered by unit tests. The next step is to stabilize and test the local document hydration/migration boundary before designing a repository API that can be integrated without duplicating document state.

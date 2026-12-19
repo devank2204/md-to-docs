@@ -139,3 +139,12 @@ Database CI adjustment: the first Supabase job could not resolve `latest` becaus
 - Updated the warning text so a blocked read is not incorrectly described as a full storage quota.
 
 Verification: pending CI. The pgTAP rerun also includes the fixture permission correction (authenticated now has SELECT and INSERT on its temporary fixture).
+
+## Versioned local workspace hydration · 2026-12-19
+
+- Added a versioned Zustand persistence schema (version 1) with a migration path from the existing unversioned store.
+- Added normalization for malformed document entries, duplicate IDs, stale active-document IDs, missing document lists, snapshots and capacity.
+- Preserves a recoverable top-level Markdown draft when legacy document metadata is missing or inconsistent.
+- Added five unit tests for legacy recovery, malformed/duplicate records, stale active IDs, snapshot normalization and corrupted persisted values.
+
+Verification: pending CI. No storage key was renamed and no user data is intentionally discarded.
