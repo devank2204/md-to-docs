@@ -65,3 +65,15 @@ Public share links are not part of this API yet. When added:
 - Public reads expose only explicitly published snapshots.
 - Expiry and revocation must be checked on every read; caches must not outlive link validity.
 - A public share token must never mutate the private source document.
+
+## Local persistence boundary
+
+The browser's Zustand persistence layer remains the local source of truth. Its storage adapter is intentionally synchronous and reports read/write/remove failures to the UI without interrupting editing. It is not a cloud adapter and must not be replaced with a network-backed storage implementation.
+
+Future cloud sync should be an explicit document-repository operation layered beside local persistence:
+- local edits remain available immediately and survive cloud outages;
+- remote save success is tracked separately from local save success;
+- cloud conflicts never overwrite the local draft silently;
+- authentication and remote quota failures do not disable local editing.
+
+The next implementation step is to extract and test the browser-storage adapter independently, then define the document repository contract only when the store integration can use it without duplicating document state.

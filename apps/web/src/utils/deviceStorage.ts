@@ -1,48 +1,94 @@
 import type { StateStorage } from 'zustand/middleware';
 
-let available = true;
-const listeners = new Set<() => void>();
-function report(value: boolean) {
-  if (available === value) return;
-  available = value;
-  listeners.forEach((listener) => listener());
-}
-export const deviceStorageHealth = {
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
-  getSnapshot: () => available,
-};
+type StorageOperation = 'read' | 'write' | 'remove';
 
-// A full/disabled browser store must not interrupt editing or claim a saved draft.
-export const deviceStorage: StateStorage = {
-  getItem(key) {
-    try {
-      const value = localStorage.getItem(key);
-      report(true);
-      return value;
-    } catch {
-      report(false);
-      return null;
-    }
-  },
-  setItem(key, value) {
-    try {
-      localStorage.setItem(key, value);
-      report(true);
-    } catch {
-      report(false);
-    }
-  },
-  removeItem(key) {
-    try {
-      localStorage.removeItem(key);
-      report(true);
-    } catch {
-      report(false);
-    }
-  },
-};
+export interface DeviceStorageHealth {
+  subscribe(listener: () => void): () => void;
+  getSnapshot(): boolean;
+  getLastFailedOperation(): StorageOperation | null;
+}
+
+export interface DeviceStorageAdapter {
+  storage: StateStorage;
+  health: DeviceStorageHealth;
+}
+
+export type BrowserStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+/**
+ * Wrap browser storage without allowing quota/security errors to interrupt editing.
+ * The adapter reports failed persistence separately so the UI can warn users.
+ */
+export function createDeviceStorageAdapter(
+  browserStorage: BrowserStorage | null,
+): DeviceStorageAdapter {
+  let available = browserStorage !== null;
+  let lastFailedOperation: StorageOperation | null = null;
+  const listeners = new Set<() => void>();
+
+  function report(nextAvailable: boolean, operation: StorageOperation | null = null) {
+    if (available === nextAvailable && lastFailedOperation === operation) return;
+    available = nextAvailable;
+    lastFailedOperation = operation;
+    listeners.forEach((listener) => listener());
+  }
+
+  const health: DeviceStorageHealth = {
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    getSnapshot: () => available,
+    getLastFailedOperation: () => lastFailedOperation,
+  };
+
+  const storage: StateStorage = {
+    getItem(key) {
+      if (!browserStorage) {
+        report(false, 'read');
+        return null;
+      }
+      try {
+        const value = browserStorage.getItem(key);
+        report(true);
+        return value;
+      } catch {
+        report(false, 'read');
+        return null;
+      }
+    },
+    setItem(key, value) {
+      if (!browserStorage) {
+        report(false, 'write');
+        return;
+      }
+      try {
+        browserStorage.setItem(key, value);
+        report(true);
+      } catch {
+        report(false, 'write');
+      }
+    },
+    removeItem(key) {
+      if (!browserStorage) {
+        report(false, 'remove');
+        return;
+      }
+      try {
+        browserStorage.removeItem(key);
+        report(true);
+      } catch {
+        report(false, 'remove');
+      }
+    },
+  };
+
+  return { storage, health };
+}
+
+const adapter = createDeviceStorageAdapter(
+  typeof localStorage === 'undefined' ? null : localStorage,
+);
+
+export const deviceStorage = adapter.storage;
+export const deviceStorageHealth = adapter.health;

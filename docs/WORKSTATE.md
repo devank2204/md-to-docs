@@ -130,3 +130,12 @@ The CSV parser tests themselves passed. Re-run required to confirm both assertio
 CI concurrency is now scoped by event type as well as branch. A push run cannot cancel the corresponding pull-request validation run; newer runs of the same event/branch still supersede older ones.
 
 Database CI adjustment: the first Supabase job could not resolve `latest` because the setup action hit GitHub's unauthenticated release API rate limit. Pinned the setup action to v3 with the maintained `v2.stable` CLI channel and guarded cleanup so it only invokes the CLI if installation succeeded. This keeps the local-only commands on the stable v2 line while avoiding the release lookup.
+
+## Local storage adapter boundary · 2026-12-19
+
+- Extracted the browser key/value adapter into an injectable factory while preserving the existing Zustand storage contract and storage-health UI.
+- Added operation-level failure reporting (read/write/remove) without throwing into editor state updates.
+- Added tests for read/write/remove, quota/security failures, unavailable storage and recovery after a failed write.
+- Updated the warning text so a blocked read is not incorrectly described as a full storage quota.
+
+Verification: pending CI. The pgTAP rerun also includes the fixture permission correction (authenticated now has SELECT and INSERT on its temporary fixture).
