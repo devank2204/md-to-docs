@@ -40,6 +40,9 @@ test('reference sidebar preserves document identity, rename cancellation and swi
 test('tool navigation retains the draft and uses existing crawlable destinations', async ({ page }) => {
   await openWorkspace(page);
   const sidebar = page.getByRole('complementary', { name: 'Documents and tools' });
+  const compareNav = sidebar.getByRole('navigation', { name: 'Compare tools' });
+  await expect(compareNav.getByRole('link', { name: 'Text Compare', exact: true })).toHaveAttribute('href', '/text-compare/');
+  await expect(compareNav.getByRole('link', { name: 'JSON Compare', exact: true })).toHaveCount(0);
   await expect(sidebar.getByRole('navigation', { name: 'Document tools' }).getByRole('link')).toHaveCount(3);
   await expect(sidebar.getByRole('navigation', { name: 'Diagram tools' }).getByRole('link')).toHaveCount(2);
   await expect(sidebar.getByRole('link', { name: 'Mermaid editor', exact: true })).toHaveAttribute('href', '/mermaid-to-svg/');

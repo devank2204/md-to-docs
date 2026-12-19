@@ -11,7 +11,11 @@
     "verify:seo": "tsx --tsconfig apps/web/tsconfig.app.json scripts/verify-seo.ts",
     "test": "pnpm --filter @mdtodocs/fidelity-lab test",
     "test:update": "pnpm --filter @mdtodocs/fidelity-lab test:update",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:stop": "supabase stop"
   },
   "repository": {
     "type": "git",

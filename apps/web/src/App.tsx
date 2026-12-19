@@ -1,10 +1,12 @@
 import {compareRoute} from './routes/compareRoutes';
+import { SharedDocumentPage } from './components/SharedDocumentPage';
+import { getPublicShareRepository } from './cloud/shareRepository';
 import { trustRoute, type TrustRouteSpec } from './routes/trustRoutes';
 import { LoadingSkeleton } from "./components/LoadingSkeleton";
 import { SupportDialog } from "./components/SupportDialog";
 import { GlobalFileDrop } from './components/GlobalFileDrop';
 import { SiteFooter } from './components/SiteFooter';
-import { CapacityDecision } from './components/CapacityDecision';
+import { StorageStatus } from './components/StorageStatus';
 import { FeatureBoundary } from './components/FeatureBoundary';
 import { MobileWorkspace } from './components/MobileWorkspace';
 import { structuredData } from './routes/metadata';
@@ -231,6 +233,7 @@ function DocumentApp() {
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
       />}
       <main className={`flex-1 flex flex-col relative ${isMobile && !currentPath.startsWith('/mermaid-') ? 'mobile-main' : 'mt-12'}`}>
+        {appState === 'WORKSPACE' && <StorageStatus />}
         {(!routeSpec) ? <section className="p-10"><h1>Page Not Found (404)</h1><a href="/">Return to MDToDocs</a></section> : null}
         {routeSpec && currentPath !== '/' && appState !== 'EMPTY' && !isMobile && !currentPath.startsWith('/mermaid-') && <HomeIntroduction />}
         {!routeSpec ? null : currentPath === '/mermaid-to-svg' || currentPath === '/mermaid-to-png' ? (
@@ -259,7 +262,7 @@ function DocumentApp() {
         {routeSpec && !currentPath.startsWith('/mermaid-') && <LandingPageContent spec={routeSpec} onNavigateRoute={handleNavigateRoute} />}
       </main>
       <SiteFooter onNavigateRoute={handleNavigateRoute} />
-      <CapacityDecision /><GlobalFileDrop /><SupportDialog />
+<GlobalFileDrop /><SupportDialog />
 
       {isCommandPaletteOpen && <FeatureBoundary><CommandPalette
         isOpen={isCommandPaletteOpen}
@@ -340,8 +343,13 @@ function App() {
   }, []);
   const trustSpec = trustRoute(path);
   const spec = compareRoute(path);
+  const sharedMatch = path.match(/^\/s\/([^/]+)$/);
+  const isSharedRoute = sharedMatch !== null;
+  const shareToken = sharedMatch ? (() => {
+    try { return decodeURIComponent(sharedMatch[1]); } catch { return ''; }
+  })() : '';
   useLayoutEffect(() => {
-    if (spec || trustSpec) {
+    if (spec || trustSpec || sharedMatch) {
       const startup = (window as any).__mdStartup;
       startup?.dispose();
       if (startup) {
@@ -350,7 +358,7 @@ function App() {
         startup.focused = false;
       }
     }
-  }, [spec, trustSpec]);
+  }, [spec, trustSpec, isSharedRoute]);
   useEffect(() => {
     const active = spec ?? trustSpec;
     if (!active) return;
@@ -369,6 +377,20 @@ function App() {
     const schema = document.querySelector('script[type="application/ld+json"]');
     if (schema) schema.textContent = JSON.stringify(structuredData(active));
   }, [spec, trustSpec]);
+  if (isSharedRoute) {
+    return (
+      <SharedDocumentPage
+        token={shareToken}
+        repository={getPublicShareRepository()}
+        onRemix={(markdown, title) => {
+          useStore.getState().createDocument(markdown, title);
+          history.pushState({}, '', '/');
+          setPath('/');
+          window.dispatchEvent(new Event('mdtodocs:document-opened'));
+        }}
+      />
+    );
+  }
   if (trustSpec) {
     return (
       <div className="min-h-screen flex flex-col bg-surface text-on-surface">

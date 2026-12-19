@@ -2,6 +2,7 @@ import { persistSafety, safetyVersions } from '../utils/safetyBackup';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { deviceStorage } from '../utils/deviceStorage';
+import { normalizePersistedWorkspace } from './persistence';
 import type { DestinationType } from '@mdtodocs/capability-graph';
 import { THEMES } from '@mdtodocs/compiler-core/src/theme';
 import type { DocumentDiagnostic, DocumentPresetId } from '@mdtodocs/compiler-core';
@@ -100,6 +101,24 @@ export interface AppState {
   sessionExportCount: number;
   recordSuccessfulExport: () => void;
 }
+
+type PersistedAppState = Pick<
+  AppState,
+  | 'markdown'
+  | 'destination'
+  | 'htmlOutput'
+  | 'appAppearance'
+  | 'themeId'
+  | 'activePresetId'
+  | 'baseFontSize'
+  | 'documentSignature'
+  | 'documents'
+  | 'documentCapacity'
+  | 'activeDocumentId'
+  | 'snapshots'
+  | 'currentView'
+  | 'isSidebarOpen'
+>;
 
 export const useStore = create<AppState>()(
   persist(
@@ -292,7 +311,6 @@ export const useStore = create<AppState>()(
         const title = customTitle?.trim() || extractDocumentTitle(initialMarkdown);
         const newDoc = createDocumentItem(initialMarkdown, title, get().destination);
 
-        if(get().documents.length>=get().documentCapacity){set({pendingDocument:newDoc});return ''}
         set((state) => {
           // Sync current active doc first
           const syncedDocs = state.documents.map((d) =>
@@ -358,7 +376,6 @@ export const useStore = create<AppState>()(
             ...target,
             content: target.id === state.activeDocumentId ? state.markdown : target.content,
           });
-          if(state.documents.length>=state.documentCapacity)return {pendingDocument:clone};
           createdId = clone.id;
 
           const syncedDocs = state.documents.map((d) =>
@@ -481,7 +498,24 @@ export const useStore = create<AppState>()(
     }),
     {
       name: 'md-to-docs-storage',
+      version: 1,
       storage: createJSONStorage(() => deviceStorage),
+      migrate: (persistedState) => {
+        const persisted = typeof persistedState === 'object' && persistedState !== null && !Array.isArray(persistedState)
+          ? persistedState as Record<string, unknown>
+          : {};
+        return { ...persisted, ...normalizePersistedWorkspace(persisted) } as PersistedAppState;
+      },
+      merge: (persistedState, currentState) => {
+        const persisted = typeof persistedState === 'object' && persistedState !== null && !Array.isArray(persistedState)
+          ? persistedState as Record<string, unknown>
+          : {};
+        return {
+          ...currentState,
+          ...persisted,
+          ...normalizePersistedWorkspace(persisted),
+        } as AppState;
+      },
       partialize: (state) => ({
         markdown: state.markdown,
         destination: state.destination,

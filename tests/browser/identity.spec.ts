@@ -115,3 +115,33 @@ test('Mermaid XML fixes preserve the incumbent inherited diagram fonts', async (
   await page.getByRole('button', { name: 'Inspect in Canvas Studio (Pan & Zoom)', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Diagram Canvas Studio' }).locator('svg text').first()).toHaveCSS('font-family', bodyFont);
 });
+
+
+test('editor selection and caret remain legible in every app appearance', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const editor = page.locator('textarea').first();
+  await editor.fill('# Selection contrast');
+  const appearanceButton = page.getByRole('button', { name: /^Appearance:/ });
+  for (const mode of ['cream', 'dark', 'black']) {
+    const current = await page.locator('html').getAttribute('data-appearance');
+    if (current !== mode) {
+      await appearanceButton.click();
+      await page.getByRole('button', {
+        name: mode === 'cream' ? 'Cream' : mode === 'dark' ? 'Dark green' : 'Black',
+        exact: true,
+      }).click();
+    }
+    const styles = await editor.evaluate((node) => {
+      const selected = getComputedStyle(node, '::selection');
+      return {
+        caret: getComputedStyle(node).caretColor,
+        selectionBackground: selected.backgroundColor,
+        selectionColor: selected.color,
+      };
+    });
+    expect(styles.caret).not.toBe('rgb(27, 28, 29)');
+    expect(styles.selectionBackground).not.toBe('rgba(27, 28, 29, 0.14)');
+    expect(styles.selectionColor).not.toBe('rgb(17, 24, 39)');
+  }
+});

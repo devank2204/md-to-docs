@@ -281,3 +281,131 @@ export async function copyTableToClipboard(
 
   throw new Error('Clipboard API not supported in this environment');
 }
+
+
+
+/**
+ * Parse bounded RFC 4180-style CSV. Quoted commas, escaped quotes and
+ * embedded newlines are supported. Malformed quoting is rejected.
+ */
+function parseClipboardCsv(input: string, maxRows: number, maxColumns: number): string[][] | null {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let inQuotes = false;
+  let quoteClosed = false;
+  let endedWithRecordBreak = false;
+
+  const pushCell = () => {
+    row.push(cell);
+    cell = '';
+    quoteClosed = false;
+    return row.length <= maxColumns;
+  };
+  const pushRow = () => {
+    if (!pushCell() || rows.length >= maxRows) return false;
+    rows.push(row);
+    row = [];
+    endedWithRecordBreak = true;
+    return true;
+  };
+
+  for (let i = 0; i < input.length; i += 1) {
+    const char = input[i];
+    if (inQuotes) {
+      if (char === '"') {
+        if (input[i + 1] === '"') { cell += '"'; i += 1; }
+        else { inQuotes = false; quoteClosed = true; }
+      } else if (char === '\r' && input[i + 1] === '\n') {
+        cell += '\n'; i += 1;
+      } else cell += char;
+      endedWithRecordBreak = false;
+      continue;
+    }
+
+    if (quoteClosed && char !== ',' && char !== '\r' && char !== '\n') return null;
+    if (char === '"') {
+      if (cell.length !== 0 || quoteClosed) return null;
+      inQuotes = true;
+      endedWithRecordBreak = false;
+    } else if (char === ',') {
+      if (!pushCell()) return null;
+      endedWithRecordBreak = false;
+    } else if (char === '\r' || char === '\n') {
+      if (char === '\r' && input[i + 1] === '\n') i += 1;
+      if (!pushRow()) return null;
+    } else {
+      cell += char;
+      endedWithRecordBreak = false;
+    }
+  }
+
+  if (inQuotes) return null;
+  if (!endedWithRecordBreak || row.length > 0 || cell.length > 0 || quoteClosed) {
+    if (!pushRow()) return null;
+  }
+  if (rows.length < 2) return null;
+  const columns = rows[0].length;
+  if (columns < 2 || columns > maxColumns || rows.some(candidate => candidate.length !== columns)) return null;
+  if (rows.filter(candidate => candidate.some(value => value.trim())).length < 2) return null;
+  return rows;
+}
+
+export interface ClipboardTableResult {
+  markdown: string;
+  rows: number;
+  columns: number;
+  source: 'html' | 'tsv' | 'csv';
+}
+
+/**
+ * Convert only high-confidence clipboard tables. Input is bounded before DOM parsing
+ * and HTML is read as inert text through DOMParser, never inserted into the live page.
+ */
+export function convertClipboardTable(
+  html: string,
+  plainText: string,
+): ClipboardTableResult | null {
+  const MAX_BYTES = 100_000;
+  const MAX_ROWS = 100;
+  const MAX_COLUMNS = 30;
+  const byteLength = (value: string) => new TextEncoder().encode(value).byteLength;
+  if (byteLength(html) > MAX_BYTES || byteLength(plainText) > MAX_BYTES) return null;
+
+  if (html && typeof DOMParser !== 'undefined') {
+    const parsed = new DOMParser().parseFromString(html, 'text/html');
+    const table = parsed.querySelector('table');
+    if (table) {
+      const data = parseTableElement(table);
+      const columns = data.headers.length || Math.max(0, ...data.rows.map(row => row.length));
+      const rows = data.rows.length + (data.headers.length ? 1 : 0);
+      if (rows >= 2 && columns >= 2 && rows <= MAX_ROWS && columns <= MAX_COLUMNS) {
+        const markdown = serializeTableToMarkdown(data);
+        if (markdown) return { markdown, rows, columns, source: 'html' };
+      }
+      return null;
+    }
+  }
+
+  if (!plainText) return null;
+
+  if (plainText.includes('\t')) {
+    const lines = plainText.replace(/\r\n?/g, '\n').split('\n');
+    if (lines[lines.length - 1] === '') lines.pop();
+    if (lines.length >= 2 && lines.length <= MAX_ROWS) {
+      const rows = lines.map(line => line.split('\t'));
+      const columns = rows[0]?.length || 0;
+      if (columns >= 2 && columns <= MAX_COLUMNS && rows.every(row => row.length === columns) &&
+        rows.filter(row => row.some(cell => cell.trim())).length >= 2) {
+        const markdown = serializeTableToMarkdown({ headers: rows[0], rows: rows.slice(1) });
+        if (markdown) return { markdown, rows: rows.length, columns, source: 'tsv' };
+      }
+    }
+  }
+
+  if (!plainText.includes(',')) return null;
+  const csvRows = parseClipboardCsv(plainText, MAX_ROWS, MAX_COLUMNS);
+  if (!csvRows) return null;
+  const csvMarkdown = serializeTableToMarkdown({ headers: csvRows[0], rows: csvRows.slice(1) });
+  return csvMarkdown ? { markdown: csvMarkdown, rows: csvRows.length, columns: csvRows[0].length, source: 'csv' } : null;
+}

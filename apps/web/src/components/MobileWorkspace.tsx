@@ -22,6 +22,7 @@ const MobileWorkspaceSheets = lazy(() => import('./MobileWorkspaceSheets').then(
 import type { MobileSheet } from '@/utils/mobileDestinations';
 import { DOCUMENT_TEMPLATES } from '@/data/templates';
 import { analytics, getDocLengthBucket } from '@/utils/analytics';
+import { convertClipboardTable } from '@mdtodocs/renderers/src/tableClipboard';
 import type { ExportTarget, Signature } from '@/utils/exportHelpers';
 
 // A conservative browser input budget, not a promise about device performance.
@@ -63,6 +64,7 @@ export function MobileWorkspace(props: Props) {
   const [sheet, setSheet] = useState<MobileSheet | null>(null);
   const [pageLayout, setPageLayout] = useState(false);
   const [inputMessage, setInputMessage] = useState('');
+  const [pasteUndo, setPasteUndo] = useState<{ before: string; after: string; start: number; end: number; rows: number; columns: number } | null>(null);
   const [pendingImport, setPendingImport] = useState<string | null>(null);
   const { htmlOutput, setHtmlOutput } = store;
   const [keyboardOpen, setKeyboardOpen] = useState(false);
@@ -320,6 +322,21 @@ export function MobileWorkspace(props: Props) {
           value={markdown}
           onChange={(e) => onInput(e.target.value)}
           onPaste={(e) => {
+            const table = convertClipboardTable(e.clipboardData.getData('text/html'), e.clipboardData.getData('text/plain'));
+            if (table) {
+              e.preventDefault();
+              const start = e.currentTarget.selectionStart;
+              const end = e.currentTarget.selectionEnd;
+              const before = markdown;
+              const after = before.slice(0, start) + table.markdown + before.slice(end);
+              onInput(after);
+              setPasteUndo({ before, after, start, end, rows: table.rows, columns: table.columns });
+              requestAnimationFrame(() => {
+                editor.current?.focus();
+                editor.current?.setSelectionRange(start + table.markdown.length, start + table.markdown.length);
+              });
+              return;
+            }
             const pasted = e.clipboardData.getData('text');
             if (
               new Blob([
@@ -341,6 +358,19 @@ export function MobileWorkspace(props: Props) {
             '# A good place to start\n\nPaste or type your Markdown here…'
           }
         />
+        {pasteUndo && markdown === pasteUndo.after && (
+          <div className="mobile-input-message" role="status">
+            Pasted a {pasteUndo.rows} × {pasteUndo.columns} table
+            <button type="button" className="ml-2 underline" onClick={() => {
+              onInput(pasteUndo.before);
+              requestAnimationFrame(() => {
+                editor.current?.focus();
+                editor.current?.setSelectionRange(pasteUndo.start, pasteUndo.end);
+              });
+              setPasteUndo(null);
+            }}>Undo</button>
+          </div>
+        )}
         <div className="mobile-editor-meta">
           {hasContent ? (
             <span>

@@ -11,3 +11,11 @@ build/
 playwright-report/
 test-results/
 artifacts/mobile/
+
+# Local credentials and Supabase CLI state
+.env
+.env.*
+!.env.example
+!apps/web/.env.example
+supabase/.temp/
+supabase/.branches/
