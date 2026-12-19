@@ -128,3 +128,5 @@ The first completed validation-test log exposed two assertion issues:
 The CSV parser tests themselves passed. Re-run required to confirm both assertion fixes.
 
 CI concurrency is now scoped by event type as well as branch. A push run cannot cancel the corresponding pull-request validation run; newer runs of the same event/branch still supersede older ones.
+
+Database CI adjustment: the first Supabase job could not resolve `latest` because the setup action hit GitHub's unauthenticated release API rate limit. Pinned the setup action to v3 with the maintained `v2.stable` CLI channel and guarded cleanup so it only invokes the CLI if installation succeeded. This keeps the local-only commands on the stable v2 line while avoiding the release lookup.
