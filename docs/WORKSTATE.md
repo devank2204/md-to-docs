@@ -166,3 +166,15 @@ CI checkpoint on the preceding tested commit: web build/prerender, validation un
 - The current CI run for commit `4578cac` passed SEO gate, web build/prerender, validation unit tests, fidelity tests, lint and local Supabase migration/15 pgTAP assertions. Browser regression jobs were still running. The share interface and latest title-normalization refinement are prepared for the next grouped commit.
 
 Browser test fixture adjustment: the three workspace-hydration Playwright cases now set a desktop viewport explicitly before asserting the desktop sidebar. The default Playwright viewport is mobile, where that sidebar is intentionally hidden.
+
+
+## Public shared-document route foundation · 2026-12-19
+
+- Added the anonymous `/s/:token` route without introducing a router dependency.
+- The page reads only through the `PublicShareRepository` interface. The runtime adapter registry is intentionally empty until a real backend is approved and configured.
+- Added explicit loading, unavailable, expired, revoked and not-found states. An unconfigured adapter does not fabricate sample content or claim a link exists.
+- Available snapshots render in a read-only paper layout with Copy Markdown, Download .md and Remix in MDToDocs. Remix creates a new local document and never writes to the source snapshot.
+- Public rendering uses ReactMarkdown with GFM and math support. Raw HTML is not enabled.
+- Added mobile/desktop browser coverage for the unconfigured route, absence of an editor and horizontal overflow.
+
+Verification: the latest CI run had passed build, unit, fidelity, lint and Supabase migration/pgTAP stages; desktop/mobile browser regressions were still running before this route was added. New route browser coverage awaits the next CI run. No live share links can be published or read until an approved backend adapter exists. No merge or deployment.

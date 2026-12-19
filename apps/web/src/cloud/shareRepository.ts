@@ -39,3 +39,14 @@ export interface PublicShareRepository {
   /** The raw token is sensitive input: implementations must never log it. */
   read(token: string): Promise<PublicShareReadResult>;
 }
+
+/** Runtime adapter is registered by the cloud integration layer when configured. */
+let publicShareRepository: PublicShareRepository | null = null;
+
+export function configurePublicShareRepository(repository: PublicShareRepository | null): void {
+  publicShareRepository = repository;
+}
+
+export function getPublicShareRepository(): PublicShareRepository | null {
+  return publicShareRepository;
+}

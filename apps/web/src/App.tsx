@@ -1,4 +1,6 @@
 import {compareRoute} from './routes/compareRoutes';
+import { SharedDocumentPage } from './components/SharedDocumentPage';
+import { getPublicShareRepository } from './cloud/shareRepository';
 import { trustRoute, type TrustRouteSpec } from './routes/trustRoutes';
 import { LoadingSkeleton } from "./components/LoadingSkeleton";
 import { SupportDialog } from "./components/SupportDialog";
@@ -341,6 +343,10 @@ function App() {
   }, []);
   const trustSpec = trustRoute(path);
   const spec = compareRoute(path);
+  const sharedMatch = path.match(/^\/s\/([^/]+)$/);
+  const shareToken = sharedMatch ? (() => {
+    try { return decodeURIComponent(sharedMatch[1]); } catch { return ''; }
+  })() : '';
   useLayoutEffect(() => {
     if (spec || trustSpec) {
       const startup = (window as any).__mdStartup;
@@ -370,6 +376,20 @@ function App() {
     const schema = document.querySelector('script[type="application/ld+json"]');
     if (schema) schema.textContent = JSON.stringify(structuredData(active));
   }, [spec, trustSpec]);
+  if (sharedMatch) {
+    return (
+      <SharedDocumentPage
+        token={shareToken}
+        repository={getPublicShareRepository()}
+        onRemix={(markdown, title) => {
+          useStore.getState().createDocument(markdown, title);
+          history.pushState({}, '', '/');
+          setPath('/');
+          window.dispatchEvent(new Event('mdtodocs:document-opened'));
+        }}
+      />
+    );
+  }
   if (trustSpec) {
     return (
       <div className="min-h-screen flex flex-col bg-surface text-on-surface">
