@@ -14,17 +14,26 @@ export interface DeviceStorageAdapter {
 }
 
 export type BrowserStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+export type BrowserStorageProvider = BrowserStorage | null | (() => BrowserStorage | null);
 
 /**
  * Wrap browser storage without allowing quota/security errors to interrupt editing.
- * The adapter reports failed persistence separately so the UI can warn users.
+ * Resolve storage lazily so server-side imports do not capture an unavailable global.
  */
 export function createDeviceStorageAdapter(
-  browserStorage: BrowserStorage | null,
+  browserStorage: BrowserStorageProvider,
 ): DeviceStorageAdapter {
-  let available = browserStorage !== null;
+  let available = true;
   let lastFailedOperation: StorageOperation | null = null;
   const listeners = new Set<() => void>();
+
+  const resolveStorage = (): BrowserStorage | null => {
+    try {
+      return typeof browserStorage === 'function' ? browserStorage() : browserStorage;
+    } catch {
+      return null;
+    }
+  };
 
   function report(nextAvailable: boolean, operation: StorageOperation | null = null) {
     if (available === nextAvailable && lastFailedOperation === operation) return;
@@ -44,12 +53,13 @@ export function createDeviceStorageAdapter(
 
   const storage: StateStorage = {
     getItem(key) {
-      if (!browserStorage) {
+      const resolved = resolveStorage();
+      if (!resolved) {
         report(false, 'read');
         return null;
       }
       try {
-        const value = browserStorage.getItem(key);
+        const value = resolved.getItem(key);
         report(true);
         return value;
       } catch {
@@ -58,24 +68,26 @@ export function createDeviceStorageAdapter(
       }
     },
     setItem(key, value) {
-      if (!browserStorage) {
+      const resolved = resolveStorage();
+      if (!resolved) {
         report(false, 'write');
         return;
       }
       try {
-        browserStorage.setItem(key, value);
+        resolved.setItem(key, value);
         report(true);
       } catch {
         report(false, 'write');
       }
     },
     removeItem(key) {
-      if (!browserStorage) {
+      const resolved = resolveStorage();
+      if (!resolved) {
         report(false, 'remove');
         return;
       }
       try {
-        browserStorage.removeItem(key);
+        resolved.removeItem(key);
         report(true);
       } catch {
         report(false, 'remove');
@@ -86,7 +98,7 @@ export function createDeviceStorageAdapter(
   return { storage, health };
 }
 
-const adapter = createDeviceStorageAdapter(
+const adapter = createDeviceStorageAdapter(() =>
   typeof localStorage === 'undefined' ? null : localStorage,
 );
 

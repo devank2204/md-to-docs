@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createDeviceStorageAdapter, type BrowserStorage } from '../../../apps/web/src/utils/deviceStorage';
+import {
+  createDeviceStorageAdapter,
+  type BrowserStorage,
+} from '../../../apps/web/src/utils/deviceStorage';
 
 function createMemoryStorage(): BrowserStorage {
   const values = new Map<string, string>();
@@ -56,6 +59,19 @@ describe('device storage adapter', () => {
     expect(() => adapter.storage.removeItem('draft')).not.toThrow();
     expect(adapter.health.getSnapshot()).toBe(false);
     expect(adapter.health.getLastFailedOperation()).toBe('remove');
+  });
+
+  it('resolves browser storage lazily so server imports do not lock the adapter into an unavailable state', () => {
+    let browserStorage: BrowserStorage | null = null;
+    const adapter = createDeviceStorageAdapter(() => browserStorage);
+
+    expect(adapter.storage.getItem('draft')).toBeNull();
+    expect(adapter.health.getSnapshot()).toBe(false);
+
+    browserStorage = createMemoryStorage();
+    adapter.storage.setItem('draft', 'after-hydration');
+    expect(adapter.storage.getItem('draft')).toBe('after-hydration');
+    expect(adapter.health.getSnapshot()).toBe(true);
   });
 
   it('reports read and remove failures distinctly', () => {
