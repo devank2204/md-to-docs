@@ -110,3 +110,9 @@ Verification: workflow has not run from this branch. Existing CI branch filters 
 ## Concurrent quota acceptance procedure · 2026-12-19
 
 Expanded the local spike runbook with a deterministic two-psql-session test. It holds the first transaction open, starts a second save against the same account quota row, then verifies the second save is rejected after the first commits. This remains a manual gate because pgTAP's ordinary single-connection suite cannot prove lock behavior.
+
+## Magic Paste browser regression coverage · 2026-12-19
+
+Added Playwright coverage for desktop CSV clipboard paste, Markdown output and custom Undo, plus mobile HTML-table extraction with a check that pasted markup remains plain text.
+
+Verification: browser suite is queued in GitHub Actions. These tests have not yet been observed passing.

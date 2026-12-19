@@ -100,7 +100,7 @@ Added `tests/browser/document-capacity.spec.ts` for create/duplicate coverage. N
 - [ ] Pasted values are treated as text; no pasted HTML is executed.
 - [ ] Cursor/selection and native undo behavior are verified in desktop and mobile browsers.
 
-**Verification:** Not run here. Batch verification remains pending as requested. The custom Undo confirmation is implemented; native undo behavior still needs browser verification.
+**Verification:** Unit and browser tests have been added, including desktop CSV conversion/Undo and mobile HTML-table extraction with inert markup. Execution remains pending. Native undo behavior still needs browser verification.
 
 **Implemented in the follow-up:** bounded CSV parsing with quoted commas, escaped quotes and embedded newlines. Malformed quoting and inconsistent rows are rejected; no parser dependency added.
 
